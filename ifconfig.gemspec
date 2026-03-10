@@ -7,7 +7,7 @@ Gem::Specification.new do |spec|
   spec.email = ["david@flipmine.com"]
   spec.summary = "A full domain model around ifconfig"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 4.0.1"
+  spec.required_ruby_version = ">= 3.4"
 
   gemspec_file = File.basename(__FILE__)
   files = IO.popen(["git", "ls-files", "-z"], chdir: __dir__, err: IO::NULL) { |ls|
@@ -23,5 +23,6 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "zeitwerk"
+  spec.add_dependency "ronin-support", "~> 1.1"
   spec.metadata["rubygems_mfa_required"] = "true"
 end

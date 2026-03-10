@@ -18,7 +18,21 @@ Read these before implementing anything:
 
 - Ruby `>= 3.4` in gemspec `required_ruby_version`
 - `ronin-support`, `~> 1.1` as runtime dependency in gemspec
+- `zeitwerk` for autoloading (already wired)
 - Each file requires only the ronin-support modules it uses directly
+
+## Zeitwerk
+
+This project uses Zeitwerk for autoloading. Every class lives under `module Ifconfig`.
+
+- `lib/ifconfig/mac_address.rb` defines `Ifconfig::MacAddress`
+- `lib/ifconfig/parsers/mask_converter.rb` defines `Ifconfig::Parsers::MaskConverter`
+- `lib/ifconfig/errors.rb` is an exception: it is ignored by Zeitwerk and
+  required manually in `lib/ifconfig.rb`. It defines all exception classes
+  directly under `Ifconfig::` (e.g. `Ifconfig::MalformedBlockError`).
+
+When creating new files, the class name must match the file path per Zeitwerk
+conventions. Run `bundle exec rake zeitwerk:validate` to verify.
 
 ## Resolved Design Decisions
 
@@ -33,7 +47,7 @@ Read these before implementing anything:
 
 Build and test each phase completely before moving to the next.
 
-1. **Exceptions** — `lib/ifconfig/errors.rb`. All others depend on these.
+1. **Exceptions** — `lib/ifconfig/errors.rb`. Already stubbed with full hierarchy.
 2. **Value objects (leaf)** — MacAddress, IpAddress, SubnetMask, InterfaceFlags,
    InterfaceStatistics, ParseError. No internal dependencies beyond exceptions.
 3. **Value objects (composite)** — Ipv4Config, Ipv6Config, LinkLayer.
@@ -51,63 +65,65 @@ Build and test each phase completely before moving to the next.
 
 ```
 lib/
-  ifconfig.rb
+  ifconfig.rb                          # top-level module, .parse method, requires errors.rb
   ifconfig/
-    errors.rb
-    mac_address.rb
-    ip_address.rb
-    subnet_mask.rb
-    interface_flags.rb
-    interface_statistics.rb
-    parse_error.rb
-    ipv4_config.rb
-    ipv6_config.rb
-    link_layer.rb
-    network_interface.rb
-    snapshot.rb
+    errors.rb                          # exception hierarchy (Zeitwerk-ignored, manually required)
+    mac_address.rb                     # Ifconfig::MacAddress
+    ip_address.rb                      # Ifconfig::IpAddress
+    subnet_mask.rb                     # Ifconfig::SubnetMask
+    interface_flags.rb                 # Ifconfig::InterfaceFlags
+    interface_statistics.rb            # Ifconfig::InterfaceStatistics
+    parse_error.rb                     # Ifconfig::ParseError
+    ipv4_config.rb                     # Ifconfig::Ipv4Config
+    ipv6_config.rb                     # Ifconfig::Ipv6Config
+    link_layer.rb                      # Ifconfig::LinkLayer
+    network_interface.rb               # Ifconfig::NetworkInterface
+    snapshot.rb                        # Ifconfig::Snapshot
     parsers/
-      mask_converter.rb
-      raw_text_splitter.rb
-      header_line_parser.rb
-      link_layer_parser.rb
-      ipv4_line_parser.rb
-      ipv6_line_parser.rb
-      statistics_parser.rb
-test/
-  test_helper.rb
+      mask_converter.rb                # Ifconfig::Parsers::MaskConverter
+      raw_text_splitter.rb             # Ifconfig::Parsers::RawTextSplitter
+      header_line_parser.rb            # Ifconfig::Parsers::HeaderLineParser
+      link_layer_parser.rb             # Ifconfig::Parsers::LinkLayerParser
+      ipv4_line_parser.rb              # Ifconfig::Parsers::Ipv4LineParser
+      ipv6_line_parser.rb              # Ifconfig::Parsers::Ipv6LineParser
+      statistics_parser.rb             # Ifconfig::Parsers::StatisticsParser
+spec/
+  spec_helper.rb
   support/
-    fixtures.rb
+    fixtures.rb                        # shared fixture strings from spec-skeleton.yml
   ifconfig/
-    test_mac_address.rb
-    test_ip_address.rb
-    test_subnet_mask.rb
-    test_interface_flags.rb
-    test_interface_statistics.rb
-    test_parse_error.rb
-    test_ipv4_config.rb
-    test_ipv6_config.rb
-    test_link_layer.rb
-    test_network_interface.rb
-    test_snapshot.rb
+    mac_address_spec.rb
+    ip_address_spec.rb
+    subnet_mask_spec.rb
+    interface_flags_spec.rb
+    interface_statistics_spec.rb
+    parse_error_spec.rb
+    ipv4_config_spec.rb
+    ipv6_config_spec.rb
+    link_layer_spec.rb
+    network_interface_spec.rb
+    snapshot_spec.rb
     parsers/
-      test_mask_converter.rb
-      test_raw_text_splitter.rb
-      test_header_line_parser.rb
-      test_link_layer_parser.rb
-      test_ipv4_line_parser.rb
-      test_ipv6_line_parser.rb
-      test_statistics_parser.rb
+      mask_converter_spec.rb
+      raw_text_splitter_spec.rb
+      header_line_parser_spec.rb
+      link_layer_parser_spec.rb
+      ipv4_line_parser_spec.rb
+      ipv6_line_parser_spec.rb
+      statistics_parser_spec.rb
   integration/
-    test_parse_pipeline.rb
+    parse_pipeline_spec.rb
 ```
 
 ## Testing
 
-- Minitest with `parallelize_me!` in every test class
-- One test file per class under `test/`
-- Extract fixture strings from `spec-skeleton.yml` into `test/support/fixtures.rb`
+- RSpec (already configured in .rspec, Gemfile, spec_helper.rb)
+- One spec file per class under `spec/`
+- Extract fixture strings from `spec-skeleton.yml` into `spec/support/fixtures.rb`
   as a shared module. Do not duplicate fixtures across files.
 - All value objects must be frozen after construction — test this.
+- Run: `bundle exec rake spec`
+- Verify autoloading: `bundle exec rake zeitwerk:validate`
 
 ## ronin-support Require Strategy
 
