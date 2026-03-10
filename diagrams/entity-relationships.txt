@@ -1,0 +1,90 @@
+Entity Relationship Diagram
+============================
+
+
+  RESULT OBJECT
+  ═════════════
+
+  Snapshot
+  ┌──────────────────────────────────────┐
+  │  captured_at : Time                  │
+  │                                      │
+  │  interfaces : Hash<String, ──────────┼──── 0..* ──┐
+  │               NetworkInterface>      │            │
+  │  errors : Array<ParseError> ─────────┼──── 0..* ──┼──┐
+  └──────────────────────────────────────┘            │  │
+                                                      │  │
+  ENTITY                                              │  │
+  ══════                                              │  │
+                                                      ▼  │
+  NetworkInterface ◄──────────────────────────────────┘  │
+  ┌──────────────────────────────────────┐               │
+  │  name : String  (IDENTITY)           │               │
+  │                                      │               │
+  │  flags ──────────────────────────────┼──── 1 ──► InterfaceFlags
+  │  link_layer ─────────────────────────┼──── 1 ──► LinkLayer
+  │  ipv4_config ────────────────────────┼──── 0..1 ► Ipv4Config
+  │  ipv6_configs ───────────────────────┼──── 0..* ► Ipv6Config
+  │  statistics ─────────────────────────┼──── 1 ──► InterfaceStatistics
+  └──────────────────────────────────────┘
+
+
+  VALUE OBJECTS
+  ═════════════
+
+  InterfaceFlags                    LinkLayer
+  ┌────────────────────────┐        ┌────────────────────────────┐
+  │  flags : Set<Symbol>   │        │  encapsulation : Symbol    │
+  │  raw_value : Integer   │        │  hardware_addr ────────────┼── 0..1 ► MacAddress
+  │  mtu : Integer         │        │  tx_queue_len : Integer?   │
+  └────────────────────────┘        └────────────────────────────┘
+
+  Ipv4Config                        Ipv6Config
+  ┌────────────────────────┐        ┌────────────────────────────┐
+  │  address ──────────────┼─ 1 ►   │  address ─────────────────┼─ 1 ►
+  │  netmask ──────────────┼─ 1 ►   │  prefix_length : Integer  │  IpAddress
+  │  broadcast ────────────┼─ 0..1► │  scope : Symbol           │
+  │  cidr ─────────────────┼─ 1 ►   │  cidr ───────────────────┼─ 1 ►
+  └────────────────────────┘        └────────────────────────────┘
+       │         │     │                                │
+       ▼         ▼     ▼                                ▼
+  IpAddress SubnetMask IPRange::CIDR              IPRange::CIDR
+                         (ronin)                    (ronin)
+
+  IpAddress                         SubnetMask
+  ┌────────────────────────┐        ┌────────────────────────────┐
+  │  inner : Network::IP   │        │  mask_string : String      │
+  │         (ronin)        │        │  prefix_length : Integer   │
+  └────────────────────────┘        │  version : Symbol          │
+                                    └────────────────────────────┘
+
+  MacAddress                        InterfaceStatistics
+  ┌────────────────────────┐        ┌────────────────────────────┐
+  │  octets : String       │        │  rx_packets : Integer      │
+  │  (canonical lowercase) │        │  tx_packets : Integer      │
+  └────────────────────────┘        │  rx_bytes   : Integer      │
+                                    │  tx_bytes   : Integer      │
+                                    │  rx_errors  : Integer      │
+  ParseError ◄─────────────────┐    │  tx_errors  : Integer      │
+  ┌────────────────────────┐   │    │  rx_dropped : Integer      │
+  │  raw_fragment : String │   │    │  tx_dropped : Integer      │
+  │  reason : String       │   │    │  rx_overruns: Integer      │
+  │  line_number : Integer │   │    │  tx_overruns: Integer      │
+  │  severity : Symbol     │   │    │  rx_frame   : Integer      │
+  └────────────────────────┘   │    │  tx_carrier : Integer      │
+       ▲                       │    │  collisions : Integer      │
+       └── Snapshot#errors ────┘    └────────────────────────────┘
+
+
+  SERVICE DEPENDENCY TREE
+  ═══════════════════════
+
+  Ifconfig
+    ├── RawTextSplitter
+    │     └── (produces RawBlock value type)
+    ├── HeaderLineParser ──► InterfaceFlags
+    ├── LinkLayerParser ───► LinkLayer, MacAddress
+    ├── Ipv4LineParser ────► Ipv4Config, IpAddress, SubnetMask
+    ├── Ipv6LineParser ────► Ipv6Config, IpAddress
+    ├── StatisticsParser ──► InterfaceStatistics
+    └── MaskConverter ─────► (used by Ipv4LineParser)
