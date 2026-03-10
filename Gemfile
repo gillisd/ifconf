@@ -4,3 +4,4 @@ gemspec
 
 gem "rake"
 gem "rspec", "~> 3.0"
+gem "irb"
