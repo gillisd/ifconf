@@ -1,8 +1,11 @@
+# frozen_string_literal: true
+
 require "zeitwerk"
 
 module Ifconfig
   LOADER = Zeitwerk::Loader.for_gem
+  LOADER.ignore("#{__dir__}/ifconfig/errors.rb")
   LOADER.setup
-
-  class Error < StandardError; end
 end
+
+require_relative "ifconfig/errors"
