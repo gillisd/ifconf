@@ -1,28 +1,31 @@
 # 08 — Exception Hierarchy
 
 ```
-IfconfigError < StandardError
+Ifconfig::Error < StandardError
   │
-  ├── MalformedBlockError
+  ├── Ifconfig::MalformedBlockError
   │     Unparseable interface block.
   │     Carries: raw_text, line_number
   │
-  ├── InvalidMacAddress
+  ├── Ifconfig::InvalidMacAddress
   │     MAC address validation failed.
   │     Carries: raw_value
   │
-  ├── InvalidIpAddress
+  ├── Ifconfig::InvalidIpAddress
   │     Wraps Ronin::Support::Network::InvalidIP.
   │     Carries: raw_value, version_hint
   │
-  ├── InvalidSubnetMask
+  ├── Ifconfig::InvalidSubnetMask
   │     Non-contiguous bits or out-of-range prefix.
   │     Carries: raw_value
   │
-  └── InvalidInterfaceName
+  └── Ifconfig::InvalidInterfaceName
         Name doesn't match /\A[a-zA-Z0-9.:_-]+\z/.
         Carries: raw_value
 ```
+
+All exceptions live in `lib/ifconfig/errors.rb` and are autoloaded by Zeitwerk.
+`Ifconfig::Error` is already defined in `lib/ifconfig.rb`.
 
 ## Usage Patterns
 

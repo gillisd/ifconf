@@ -3,8 +3,13 @@
 # Behavioral contract for Ifconfig and all domain types.
 # Intended consumer: a coding agent implementing both code and tests.
 #
-# Test framework: Minitest
-# Parallel: tests within each class must be order-independent
+# Test framework: RSpec (project uses .rspec, spec_helper.rb, rspec in Gemfile)
+# All examples must be order-independent
+#
+# Namespace: all classes live under module Ifconfig (Zeitwerk autoloading).
+#   e.g. Ifconfig::MacAddress, Ifconfig::Parsers::MaskConverter.
+#   Exceptions are in lib/ifconfig/errors.rb (Zeitwerk-ignored, manually required).
+#   In specs, reference classes as Ifconfig::MacAddress, etc.
 #
 # Scope boundaries:
 #   - Parser accepts a String and returns a Snapshot. It does not run shell commands.
@@ -24,6 +29,13 @@
 #   InvalidIpAddress:    "invalid IP address: <raw>"
 #   InvalidSubnetMask:   "invalid subnet mask: <raw>"
 #   InvalidInterfaceName: "invalid interface name: <raw>"
+#
+# Namespace convention:
+#   This spec uses short class names (e.g. MacAddress, MalformedBlockError).
+#   Under Zeitwerk, the full names are:
+#     Ifconfig::MacAddress, Ifconfig::MalformedBlockError, etc.
+#     Ifconfig::Parsers::MaskConverter, Ifconfig::Parsers::HeaderLineParser, etc.
+#   Ifconfig::Error < StandardError is the base exception class.
 
 
 # ============================================================================
@@ -930,30 +942,30 @@ unit_specs:
 # ============================================================================
 
   Exceptions:
-    # All inherit from IfconfigError which inherits StandardError.
+    # All inherit from Ifconfig::Error which inherits StandardError.
 
     MalformedBlockError:
-      - inherits IfconfigError
+      - inherits Ifconfig::Error
       - constructed with message "bad", raw_text "raw_data", line_number 5
         → raw_text: "raw_data", line_number: 5
 
     InvalidMacAddress:
-      - inherits IfconfigError
+      - inherits Ifconfig::Error
       - constructed with "not-a-mac"
         → raw_value: "not-a-mac", message: "invalid MAC address: not-a-mac"
 
     InvalidIpAddress:
-      - inherits IfconfigError
+      - inherits Ifconfig::Error
       - constructed with "999.999.999.999"
         → raw_value: "999.999.999.999", message: "invalid IP address: 999.999.999.999"
 
     InvalidSubnetMask:
-      - inherits IfconfigError
+      - inherits Ifconfig::Error
       - constructed with "255.0.255.0"
         → raw_value: "255.0.255.0", message: "invalid subnet mask: 255.0.255.0"
 
     InvalidInterfaceName:
-      - inherits IfconfigError
+      - inherits Ifconfig::Error
       - constructed with "eth 0"
         → raw_value: "eth 0", message: "invalid interface name: eth 0"
 
