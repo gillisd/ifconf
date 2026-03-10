@@ -1,0 +1,35 @@
+Architecture Layer Map
+=====================
+
+┌─────────────────────────────────────────────────────────────┐
+│  IFCONFIG PARSER (Public API)                               │
+│    Ifconfig.parse(raw_text) → Snapshot                │
+├─────────────────────────────────────────────────────────────┤
+│  DOMAIN MODEL                                               │
+│                                                             │
+│  Entity:        NetworkInterface                            │
+│                                                             │
+│  Result:        Snapshot                                    │
+│                                                             │
+│  Value Objects: IpAddress, MacAddress, SubnetMask,          │
+│                 Ipv4Config, Ipv6Config, InterfaceFlags,     │
+│                 LinkLayer, InterfaceStatistics,              │
+│                 ParseError, RawBlock                         │
+│                                                             │
+│  Services:      RawTextSplitter, HeaderLineParser,          │
+│                 LinkLayerParser, Ipv4LineParser,             │
+│                 Ipv6LineParser, StatisticsParser,            │
+│                 MaskConverter                                │
+│                                                             │
+│  Exceptions:    IfconfigError, MalformedBlockError,   │
+│                 InvalidMacAddress, InvalidIpAddress,         │
+│                 InvalidSubnetMask, InvalidInterfaceName      │
+├─────────────────────────────────────────────────────────────┤
+│  INFRASTRUCTURE                                             │
+│                                                             │
+│  ronin-support: Network::IP, IPRange::CIDR,                 │
+│                 Text::Patterns (MAC_ADDR, IPV4_ADDR, ...),  │
+│                 Network::InvalidIP                           │
+│                                                             │
+│  Ruby stdlib:   IPAddr, Socket, SecureRandom                 │
+└─────────────────────────────────────────────────────────────┘
