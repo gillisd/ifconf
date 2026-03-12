@@ -114,15 +114,15 @@ RSpec.describe Ifconfig::Snapshot do
 
   describe "aggregates" do
     it "all_ipv4_addresses" do
-      expected = [Ronin::Support::Network::IP.new("192.168.1.42"),
-                  Ronin::Support::Network::IP.new("127.0.0.1")]
+      expected = [Network::IP.new("192.168.1.42"),
+                  Network::IP.new("127.0.0.1")]
       expect(snapshot.all_ipv4_addresses).to contain_exactly(*expected)
     end
 
     it "all_ipv6_addresses" do
-      expected = [Ronin::Support::Network::IP.new("fe80::a00:27ff:fe4e:66a1"),
-                  Ronin::Support::Network::IP.new("2001:db8::1"),
-                  Ronin::Support::Network::IP.new("::1")]
+      expected = [Network::IP.new("fe80::a00:27ff:fe4e:66a1"),
+                  Network::IP.new("2001:db8::1"),
+                  Network::IP.new("::1")]
       expect(snapshot.all_ipv6_addresses).to contain_exactly(*expected)
     end
 

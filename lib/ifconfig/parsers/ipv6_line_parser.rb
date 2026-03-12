@@ -22,7 +22,7 @@ module Ifconfig
         prefix = extract_prefix_length(line)
         scope = extract_scope(line, address)
         Ipv6Config.build(addr: address, prefix: prefix, scope: scope)
-      rescue Ronin::Support::Network::InvalidIP => e
+      rescue Network::InvalidIP => e
         raise MalformedBlockError.new(e.message, raw_text: line)
       end
 
@@ -49,7 +49,7 @@ module Ifconfig
         end
 
         # Derive from address
-        ip = Ronin::Support::Network::IP.new(address_str)
+        ip = Network::IP.new(address_str)
         Ipv6Config.derive_scope(ip)
       end
     end

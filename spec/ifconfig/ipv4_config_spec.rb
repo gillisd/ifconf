@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
 RSpec.describe Ifconfig::Ipv4Config do
-  let(:ip_42) { Ronin::Support::Network::IP.new("192.168.1.42") }
-  let(:ip_bcast) { Ronin::Support::Network::IP.new("192.168.1.255") }
+  let(:ip_42) { Network::IP.new("192.168.1.42") }
+  let(:ip_bcast) { Network::IP.new("192.168.1.255") }
   let(:config) { described_class.build(addr: "192.168.1.42", prefix: 24, bcast: "192.168.1.255") }
 
   describe ".build" do
     it "stores address, prefix, and broadcast" do
       expect(config).to have_attributes(prefix_length: 24)
       expect(config).to be_present
-      expect(config.address).to be_a(Ronin::Support::Network::IP).and eq(ip_42)
-      expect(config.broadcast).to be_a(Ronin::Support::Network::IP).and eq(ip_bcast)
+      expect(config.address).to be_a(Network::IP).and eq(ip_42)
+      expect(config.broadcast).to be_a(Network::IP).and eq(ip_bcast)
     end
 
     it "allows nil broadcast" do
@@ -20,14 +20,14 @@ RSpec.describe Ifconfig::Ipv4Config do
 
     it "builds loopback config" do
       c = described_class.build(addr: "127.0.0.1", prefix: 8)
-      expect(c.address).to eq(Ronin::Support::Network::IP.new("127.0.0.1"))
+      expect(c.address).to eq(Network::IP.new("127.0.0.1"))
       expect(c).to have_attributes(prefix_length: 8)
     end
   end
 
   describe "#network_address" do
     it "returns the network base address" do
-      expect(config.network_address).to eq(Ronin::Support::Network::IP.new("192.168.1.0"))
+      expect(config.network_address).to eq(Network::IP.new("192.168.1.0"))
     end
   end
 

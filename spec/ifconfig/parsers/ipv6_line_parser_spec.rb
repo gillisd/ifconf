@@ -8,10 +8,10 @@ RSpec.describe Ifconfig::Parsers::Ipv6LineParser do
       block = splitter.split(Fixtures::ETH0_BLOCK).first
       configs = described_class.parse(block)
       expect(configs.length).to eq(2)
-      expect(configs[0].address).to eq(Ronin::Support::Network::IP.new("fe80::a00:27ff:fe4e:66a1"))
+      expect(configs[0].address).to eq(Network::IP.new("fe80::a00:27ff:fe4e:66a1"))
       expect(configs[0].prefix_length).to eq(64)
       expect(configs[0].scope).to eq(:link)
-      expect(configs[1].address).to eq(Ronin::Support::Network::IP.new("2001:db8::1"))
+      expect(configs[1].address).to eq(Network::IP.new("2001:db8::1"))
       expect(configs[1].prefix_length).to eq(64)
       expect(configs[1].scope).to eq(:global)
     end
@@ -20,7 +20,7 @@ RSpec.describe Ifconfig::Parsers::Ipv6LineParser do
       block = splitter.split(Fixtures::LO_BLOCK).first
       configs = described_class.parse(block)
       expect(configs.length).to eq(1)
-      expect(configs[0].address).to eq(Ronin::Support::Network::IP.new("::1"))
+      expect(configs[0].address).to eq(Network::IP.new("::1"))
       expect(configs[0].prefix_length).to eq(128)
       expect(configs[0].scope).to eq(:host)
     end
@@ -72,7 +72,7 @@ RSpec.describe Ifconfig::Parsers::Ipv6LineParser do
       raw = "test0: flags=4163<UP>  mtu 1500\n        inet6 fe80::1  prefixlen 64\n        RX packets 0  bytes 0 (0.0 B)\n        RX errors 0  dropped 0  overruns 0  frame 0\n        TX packets 0  bytes 0 (0.0 B)\n        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0"
       block = splitter.split(raw).first
       configs = described_class.parse(block)
-      expect(configs[0].address).to eq(Ronin::Support::Network::IP.new("fe80::1"))
+      expect(configs[0].address).to eq(Network::IP.new("fe80::1"))
       expect(configs[0].prefix_length).to eq(64)
       expect(configs[0].scope).to eq(:link)
     end
