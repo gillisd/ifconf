@@ -29,10 +29,21 @@ module Ifconfig
     end
 
     def find_by_name(name)
-      @interfaces[name]
+      @interfaces[name.to_s]
     end
 
     alias_method :[], :find_by_name
+
+    def deconstruct_keys(keys)
+      if keys
+        keys.each_with_object({}) do |key, hash|
+          name = key.to_s
+          hash[key] = @interfaces[name] if @interfaces.key?(name)
+        end
+      else
+        @interfaces.transform_keys(&:to_sym)
+      end
+    end
 
     def find_by_ip(ip)
       ip_str = ip.to_s
