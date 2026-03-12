@@ -35,9 +35,9 @@ module Ifconfig
     alias_method :[], :find_by_name
 
     def find_by_ip(ip)
-      ip_obj = ip.is_a?(IpAddress) ? ip : IpAddress.parse(ip.to_s)
+      ip_str = ip.to_s
       @interfaces.each_value do |iface|
-        return iface if iface.owns_ip?(ip_obj)
+        return iface if iface.owns_ip?(ip_str)
       end
       nil
     end
@@ -67,19 +67,19 @@ module Ifconfig
     end
 
     def with_ip
-      all.select(&:has_ip?)
+      all.select { |i| i.ipv4_config.present? || i.ipv6_configs.any? }
     end
 
     def with_ipv4
-      all.select(&:has_ipv4?)
+      all.select { |i| i.ipv4_config.present? }
     end
 
     def with_ipv6
-      all.select(&:has_ipv6?)
+      all.select { |i| i.ipv6_configs.any? }
     end
 
     def ethernet_interfaces
-      all.select(&:ethernet?)
+      all.select { |i| i.link_layer.encapsulation == :ethernet }
     end
 
     def loopback
@@ -95,7 +95,7 @@ module Ifconfig
     end
 
     def all_ipv4_addresses
-      all.flat_map { |i| i.has_ipv4? ? [i.ipv4_address] : [] }.uniq
+      all.filter_map { |i| i.ipv4_config.address }.uniq
     end
 
     def all_ipv6_addresses

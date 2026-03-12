@@ -2,8 +2,8 @@
 
 RSpec.describe Ifconfig::Snapshot do
   let(:eth0_flags) { Ifconfig::InterfaceFlags.parse(4163, %w[UP BROADCAST RUNNING MULTICAST], 1500) }
-  let(:eth0_link) { Ifconfig::LinkLayer.parse("Ethernet", "08:00:27:4e:66:a1", 1000) }
-  let(:eth0_ipv4) { Ifconfig::Ipv4Config.build(addr: "192.168.1.42", mask: "255.255.255.0", bcast: "192.168.1.255") }
+  let(:eth0_link) { Ifconfig::LinkLayer.build("Ethernet", Ifconfig::MacAddress.parse("08:00:27:4e:66:a1"), 1000) }
+  let(:eth0_ipv4) { Ifconfig::Ipv4Config.build(addr: "192.168.1.42", prefix: 24, bcast: "192.168.1.255") }
   let(:eth0_ipv6s) do
     [
       Ifconfig::Ipv6Config.build(addr: "fe80::a00:27ff:fe4e:66a1", prefix: 64, scope: :link),
@@ -24,8 +24,8 @@ RSpec.describe Ifconfig::Snapshot do
   end
 
   let(:lo_flags) { Ifconfig::InterfaceFlags.parse(73, %w[UP LOOPBACK RUNNING], 65_536) }
-  let(:lo_link) { Ifconfig::LinkLayer.parse("Local Loopback", nil, 1000) }
-  let(:lo_ipv4) { Ifconfig::Ipv4Config.build(addr: "127.0.0.1", mask: "255.0.0.0") }
+  let(:lo_link) { Ifconfig::LinkLayer.build("Local Loopback", nil, 1000) }
+  let(:lo_ipv4) { Ifconfig::Ipv4Config.build(addr: "127.0.0.1", prefix: 8) }
   let(:lo_ipv6s) { [Ifconfig::Ipv6Config.build(addr: "::1", prefix: 128, scope: :host)] }
   let(:lo_stats) { Ifconfig::InterfaceStatistics.build(rx: { packets: 1024, bytes: 82_432 }, tx: { packets: 1024, bytes: 82_432 }) }
   let(:lo) do
@@ -36,7 +36,7 @@ RSpec.describe Ifconfig::Snapshot do
   end
 
   let(:down_flags) { Ifconfig::InterfaceFlags.parse(4098, %w[BROADCAST MULTICAST], 1500) }
-  let(:down_link) { Ifconfig::LinkLayer.parse("Ethernet", "08:00:27:aa:bb:cc", 1000) }
+  let(:down_link) { Ifconfig::LinkLayer.build("Ethernet", Ifconfig::MacAddress.parse("08:00:27:aa:bb:cc"), 1000) }
   let(:enp0s8) do
     Ifconfig::NetworkInterface.build(
       name: "enp0s8", flags: down_flags, link_layer: down_link,
@@ -94,17 +94,10 @@ RSpec.describe Ifconfig::Snapshot do
       expect(snapshot.operational.map(&:name)).to contain_exactly("eth0", "lo")
     end
 
-    it "with_ipv4 returns 2" do
-      expect(snapshot.with_ipv4.map(&:name)).to contain_exactly("eth0", "lo")
-    end
-
-    it "with_ipv6 returns 2" do
-      expect(snapshot.with_ipv6.map(&:name)).to contain_exactly("eth0", "lo")
-    end
-
-    it "ethernet returns 2" do
-      expect(snapshot.ethernet_interfaces.map(&:name)).to contain_exactly("eth0", "enp0s8")
-    end
+    it { expect(snapshot.with_ipv4.map(&:name)).to contain_exactly("eth0", "lo") }
+    it { expect(snapshot.with_ipv6.map(&:name)).to contain_exactly("eth0", "lo") }
+    it { expect(snapshot.with_ip.map(&:name)).to contain_exactly("eth0", "lo") }
+    it { expect(snapshot.ethernet_interfaces.map(&:name)).to contain_exactly("eth0", "enp0s8") }
 
     it "loopback returns lo" do
       expect(snapshot.loopback.name).to eq("lo")
@@ -121,19 +114,22 @@ RSpec.describe Ifconfig::Snapshot do
 
   describe "aggregates" do
     it "all_ipv4_addresses" do
-      expect(snapshot.all_ipv4_addresses.map(&:address)).to contain_exactly("192.168.1.42", "127.0.0.1")
+      expected = [Ronin::Support::Network::IP.new("192.168.1.42"),
+                  Ronin::Support::Network::IP.new("127.0.0.1")]
+      expect(snapshot.all_ipv4_addresses).to contain_exactly(*expected)
     end
 
     it "all_ipv6_addresses" do
-      expect(snapshot.all_ipv6_addresses.map(&:address)).to contain_exactly(
-        "fe80::a00:27ff:fe4e:66a1", "2001:db8::1", "::1"
-      )
+      expected = [Ronin::Support::Network::IP.new("fe80::a00:27ff:fe4e:66a1"),
+                  Ronin::Support::Network::IP.new("2001:db8::1"),
+                  Ronin::Support::Network::IP.new("::1")]
+      expect(snapshot.all_ipv6_addresses).to contain_exactly(*expected)
     end
 
     it "all_mac_addresses" do
-      expect(snapshot.all_mac_addresses.map(&:octets)).to contain_exactly(
-        "08:00:27:4e:66:a1", "08:00:27:aa:bb:cc"
-      )
+      expected = [Ifconfig::MacAddress.parse("08:00:27:4e:66:a1"),
+                  Ifconfig::MacAddress.parse("08:00:27:aa:bb:cc")]
+      expect(snapshot.all_mac_addresses).to contain_exactly(*expected)
     end
 
     it "total_rx_bytes" do
