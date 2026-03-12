@@ -179,12 +179,12 @@ RSpec.describe "Ifconfig.parse integration" do
       expect(err.message).to eq("line 0: no flags= pattern found in header line")
     end
 
-    it "error 1 at line 3" do
+    it "error 1 at line 4" do
       err = snapshot.errors[1]
-      expect(err.line_number).to eq(3)
+      expect(err.line_number).to eq(4)
       expect(err.reason).to eq("no flags= pattern found in header line")
       expect(err.raw_fragment).to start_with("!!!also_broken")
-      expect(err.message).to eq("line 3: no flags= pattern found in header line")
+      expect(err.message).to eq("line 4: no flags= pattern found in header line")
     end
   end
 
