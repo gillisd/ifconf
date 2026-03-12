@@ -1,27 +1,23 @@
 # frozen_string_literal: true
 
+require "ronin/support/network/ip"
 require "ronin/support/network/ip_range/cidr"
 
 module Ifconfig
   class Ipv6Config
-    attr_reader :address, :prefix_length, :scope, :cidr
+    attr_reader :address, :prefix_length, :scope
 
-    def initialize(address, prefix_length, scope, cidr)
+    def initialize(address, prefix_length, scope)
       @address = address
       @prefix_length = prefix_length
       @scope = scope
-      @cidr = cidr
       freeze
     end
 
     def self.build(addr:, prefix:, scope: nil)
-      address = IpAddress.parse(addr)
-      raise Ifconfig::Error, "address must be v6" unless address.version == :v6
-
-      scope = derive_scope(address) if scope.nil?
-      cidr = Ronin::Support::Network::IPRange::CIDR.new("#{address.address}/#{prefix}")
-
-      new(address, prefix, scope, cidr)
+      address = Ronin::Support::Network::IP.new(addr)
+      scope ||= derive_scope(address)
+      new(address, prefix, scope)
     end
 
     def self.derive_scope(address)
@@ -34,22 +30,15 @@ module Ifconfig
       end
     end
 
-    def global?
-      @scope == :global
-    end
-
-    def link_local?
-      @scope == :link
-    end
+    def global?     = @scope == :global
+    def link_local? = @scope == :link
 
     def includes_ip?(ip)
-      ip = IpAddress.parse(ip.to_s) unless ip.is_a?(IpAddress)
-      @cidr.include?(ip.address)
+      cidr = Ronin::Support::Network::IPRange::CIDR.new("#{@address}/#{@prefix_length}")
+      cidr.include?(ip.to_s)
     end
 
-    def to_cidr_string
-      "#{@address.address}/#{@prefix_length}"
-    end
+    def to_cidr_string = "#{@address}/#{@prefix_length}"
 
     def ==(other)
       other.is_a?(Ipv6Config) &&
@@ -60,8 +49,6 @@ module Ifconfig
 
     alias_method :eql?, :==
 
-    def hash
-      [@address, @prefix_length, @scope].hash
-    end
+    def hash = [@address, @prefix_length, @scope].hash
   end
 end
