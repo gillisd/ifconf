@@ -38,15 +38,13 @@ RSpec.describe "Ifconfig.parse integration" do
 
       it { expect(iface).to be_operational }
       it { expect(iface).not_to be_loopback }
-      it { expect(iface).to be_ethernet }
-      it { expect(iface).to have_ipv4 }
-      it { expect(iface).to have_ipv6 }
-      it { expect(iface).to have_ip }
-      it { expect(iface).not_to be_healthy }
-      it { expect(iface.ipv4_address.address).to eq("192.168.1.42") }
-      it { expect(iface.mac_address.octets).to eq("08:00:27:4e:66:a1") }
+      it { expect(iface.link_layer).to have_attributes(encapsulation: :ethernet) }
+      it { expect(iface.ipv4_config).to be_present }
+      it { expect(iface.ipv4_address).to eq(Ronin::Support::Network::IP.new("192.168.1.42")) }
+      it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("08:00:27:4e:66:a1")) }
       it { expect(iface.mtu).to eq(1500) }
-      it { expect(iface.ipv6_addresses.length).to eq(2) }
+      it { expect(iface.ipv6_configs.size).to eq(2) }
+      it { expect(iface).not_to be_healthy }
     end
 
     describe "lo" do
@@ -54,14 +52,13 @@ RSpec.describe "Ifconfig.parse integration" do
 
       it { expect(iface).to be_operational }
       it { expect(iface).to be_loopback }
-      it { expect(iface).not_to be_ethernet }
-      it { expect(iface).to have_ipv4 }
-      it { expect(iface).to have_ipv6 }
-      it { expect(iface).to be_healthy }
-      it { expect(iface.ipv4_address.address).to eq("127.0.0.1") }
+      it { expect(iface.link_layer).to have_attributes(encapsulation: :loopback) }
+      it { expect(iface.ipv4_config).to be_present }
+      it { expect(iface.ipv4_address).to eq(Ronin::Support::Network::IP.new("127.0.0.1")) }
       it { expect(iface.mac_address).to be_nil }
       it { expect(iface.mtu).to eq(65_536) }
-      it { expect(iface.ipv6_addresses.length).to eq(1) }
+      it { expect(iface.ipv6_configs.size).to eq(1) }
+      it { expect(iface).to be_healthy }
     end
 
     describe "enp0s8" do
@@ -69,10 +66,11 @@ RSpec.describe "Ifconfig.parse integration" do
 
       it { expect(iface).not_to be_operational }
       it { expect(iface).not_to be_up }
-      it { expect(iface).not_to have_ip }
+      it { expect(iface.link_layer).to have_attributes(encapsulation: :ethernet) }
+      it { expect(iface.ipv4_config).not_to be_present }
       it { expect(iface.ipv4_address).to be_nil }
-      it { expect(iface.mac_address.octets).to eq("08:00:27:aa:bb:cc") }
-      it { expect(iface.ipv6_addresses.length).to eq(0) }
+      it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("08:00:27:aa:bb:cc")) }
+      it { expect(iface.ipv6_configs).to be_empty }
     end
   end
 
@@ -154,7 +152,7 @@ RSpec.describe "Ifconfig.parse integration" do
 
     it "eth0 is still parsed correctly" do
       expect(snapshot["eth0"]).not_to be_nil
-      expect(snapshot["eth0"].ipv4_address.address).to eq("192.168.1.42")
+      expect(snapshot["eth0"].ipv4_address).to eq(Ronin::Support::Network::IP.new("192.168.1.42"))
     end
   end
 
@@ -168,7 +166,7 @@ RSpec.describe "Ifconfig.parse integration" do
 
     it "lo is parsed correctly" do
       expect(snapshot["lo"]).not_to be_nil
-      expect(snapshot["lo"].ipv4_address.address).to eq("127.0.0.1")
+      expect(snapshot["lo"].ipv4_address).to eq(Ronin::Support::Network::IP.new("127.0.0.1"))
     end
 
     it "error 0 at line 0" do
