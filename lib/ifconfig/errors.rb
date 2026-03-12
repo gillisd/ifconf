@@ -22,16 +22,6 @@ module Ifconfig
     end
   end
 
-  class InvalidIpAddress < Error
-    attr_reader :raw_value, :version_hint
-
-    def initialize(raw_value, version_hint = nil)
-      @raw_value = raw_value
-      @version_hint = version_hint
-      super("invalid IP address: #{raw_value}")
-    end
-  end
-
   class InvalidSubnetMask < Error
     attr_reader :raw_value
 

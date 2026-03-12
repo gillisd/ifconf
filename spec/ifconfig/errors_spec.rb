@@ -32,18 +32,6 @@ RSpec.describe "Exception hierarchy" do
     end
   end
 
-  describe Ifconfig::InvalidIpAddress do
-    it "inherits from Ifconfig::Error" do
-      expect(Ifconfig::InvalidIpAddress).to be < Ifconfig::Error
-    end
-
-    it "formats message from raw_value" do
-      err = Ifconfig::InvalidIpAddress.new("999.999.999.999")
-      expect(err.raw_value).to eq("999.999.999.999")
-      expect(err.message).to eq("invalid IP address: 999.999.999.999")
-    end
-  end
-
   describe Ifconfig::InvalidSubnetMask do
     it "inherits from Ifconfig::Error" do
       expect(Ifconfig::InvalidSubnetMask).to be < Ifconfig::Error
