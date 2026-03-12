@@ -13,7 +13,7 @@ module Ifconfig
         link_line = block.find_line(LINK_LINE_PATTERN)
 
         unless link_line
-          return LinkLayer.new(:unknown, nil, extract_txqueuelen(block))
+          return LinkLayer.build("Unknown", nil, extract_txqueuelen(block))
         end
 
         encap = extract_encap_type(link_line)
@@ -28,7 +28,7 @@ module Ifconfig
           )
         end
 
-        LinkLayer.parse(encap, mac&.octets, txqueuelen)
+        LinkLayer.build(encap, mac, txqueuelen)
       end
 
       def self.extract_encap_type(line)
