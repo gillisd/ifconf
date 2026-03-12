@@ -36,18 +36,12 @@ module Ifconfig
 
     def find_by_ip(ip)
       ip_str = ip.to_s
-      @interfaces.each_value do |iface|
-        return iface if iface.owns_ip?(ip_str)
-      end
-      nil
+      find { |iface| iface.owns_ip?(ip_str) }
     end
 
     def find_by_mac(mac)
-      mac_obj = mac.is_a?(MacAddress) ? mac : MacAddress.parse(mac.to_s)
-      @interfaces.each_value do |iface|
-        return iface if iface.mac_address == mac_obj
-      end
-      nil
+      mac_obj = MacAddress.parse(mac.to_s)
+      find { |iface| iface.mac_address == mac_obj }
     end
 
     def all
@@ -79,7 +73,7 @@ module Ifconfig
     end
 
     def ethernet_interfaces
-      all.select { |i| i.link_layer.encapsulation == :ethernet }
+      all.select { |i| i.encapsulation == :ethernet }
     end
 
     def loopback

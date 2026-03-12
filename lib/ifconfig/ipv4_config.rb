@@ -15,15 +15,15 @@ module Ifconfig
     end
 
     def self.build(addr:, prefix:, bcast: nil)
-      address = Ronin::Support::Network::IP.new(addr)
-      broadcast = bcast ? Ronin::Support::Network::IP.new(bcast) : nil
-      cidr = Ronin::Support::Network::IPRange::CIDR.new("#{address}/#{prefix}")
+      address = Network::IP.new(addr)
+      broadcast = bcast ? Network::IP.new(bcast) : nil
+      cidr = Network::IPRange::CIDR.new("#{address}/#{prefix}")
       new(address, broadcast, cidr)
     end
 
     def prefix_length     = @cidr.prefix
-    def network_address   = Ronin::Support::Network::IP.new(@cidr.first.to_s)
-    def broadcast_address = Ronin::Support::Network::IP.new(@cidr.last.to_s)
+    def network_address   = Network::IP.new(@cidr.first.to_s)
+    def broadcast_address = Network::IP.new(@cidr.last.to_s)
     def host_range        = network_address..broadcast_address
     def includes_ip?(ip)  = @cidr.include?(ip.to_s)
     def host_count        = @cidr.size - 2

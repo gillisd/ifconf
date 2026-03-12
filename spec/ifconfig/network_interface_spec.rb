@@ -77,8 +77,9 @@ RSpec.describe Ifconfig::NetworkInterface do
     it { expect(eth0).to be_running }
     it { expect(eth0).to be_operational }
     it { expect(eth0).not_to be_loopback }
+    it { expect(eth0.encapsulation).to eq(:ethernet) }
     it { expect(eth0.ipv4_config).to be_present }
-    it { expect(eth0.ipv4_address).to eq(Ronin::Support::Network::IP.new("192.168.1.42")) }
+    it { expect(eth0.ipv4_address).to eq(Network::IP.new("192.168.1.42")) }
     it { expect(eth0.ipv6_configs.size).to eq(2) }
     it { expect(eth0.all_addresses.size).to eq(3) }
     it { expect(eth0.mac_address).to eq(Ifconfig::MacAddress.parse("08:00:27:4e:66:a1")) }
@@ -89,7 +90,7 @@ RSpec.describe Ifconfig::NetworkInterface do
   describe "queries on lo" do
     it { expect(lo).to be_loopback }
     it { expect(lo.ipv4_config).to be_present }
-    it { expect(lo.ipv4_address).to eq(Ronin::Support::Network::IP.new("127.0.0.1")) }
+    it { expect(lo.ipv4_address).to eq(Network::IP.new("127.0.0.1")) }
     it { expect(lo.mac_address).to be_nil }
     it { expect(lo.mtu).to eq(65_536) }
     it { expect(lo).to be_healthy }

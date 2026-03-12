@@ -59,6 +59,10 @@ module Ifconfig
       @link_layer.hardware_addr
     end
 
+    def encapsulation
+      @link_layer.encapsulation
+    end
+
     def mtu
       @flags.mtu
     end

@@ -2,7 +2,11 @@
 
 require "zeitwerk"
 
+require 'ronin/support/network'
+
 module Ifconfig
+  Network = Ronin::Support::Network
+
   LOADER = Zeitwerk::Loader.for_gem
   LOADER.ignore("#{__dir__}/ifconfig/errors.rb")
   LOADER.setup

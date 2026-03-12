@@ -15,7 +15,7 @@ module Ifconfig
     end
 
     def self.build(addr:, prefix:, scope: nil)
-      address = Ronin::Support::Network::IP.new(addr)
+      address = Network::IP.new(addr)
       scope ||= derive_scope(address)
       new(address, prefix, scope)
     end
@@ -34,7 +34,7 @@ module Ifconfig
     def link_local? = @scope == :link
 
     def includes_ip?(ip)
-      cidr = Ronin::Support::Network::IPRange::CIDR.new("#{@address}/#{@prefix_length}")
+      cidr = Network::IPRange::CIDR.new("#{@address}/#{@prefix_length}")
       cidr.include?(ip.to_s)
     end
 

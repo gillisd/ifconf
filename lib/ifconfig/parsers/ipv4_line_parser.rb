@@ -17,7 +17,7 @@ module Ifconfig
         prefix     = MaskConverter.dotted_to_prefix(netmask)
 
         Ipv4Config.build(addr: address, prefix: prefix, bcast: broadcast)
-      rescue Ronin::Support::Network::InvalidIP => e
+      rescue Network::InvalidIP => e
         raise MalformedBlockError.new(e.message, raw_text: line)
       end
 

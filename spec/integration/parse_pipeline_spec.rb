@@ -38,9 +38,9 @@ RSpec.describe "Ifconfig.parse integration" do
 
       it { expect(iface).to be_operational }
       it { expect(iface).not_to be_loopback }
-      it { expect(iface.link_layer).to have_attributes(encapsulation: :ethernet) }
+      it { expect(iface.encapsulation).to eq(:ethernet) }
       it { expect(iface.ipv4_config).to be_present }
-      it { expect(iface.ipv4_address).to eq(Ronin::Support::Network::IP.new("192.168.1.42")) }
+      it { expect(iface.ipv4_address).to eq(Network::IP.new("192.168.1.42")) }
       it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("08:00:27:4e:66:a1")) }
       it { expect(iface.mtu).to eq(1500) }
       it { expect(iface.ipv6_configs.size).to eq(2) }
@@ -52,9 +52,9 @@ RSpec.describe "Ifconfig.parse integration" do
 
       it { expect(iface).to be_operational }
       it { expect(iface).to be_loopback }
-      it { expect(iface.link_layer).to have_attributes(encapsulation: :loopback) }
+      it { expect(iface.encapsulation).to eq(:loopback) }
       it { expect(iface.ipv4_config).to be_present }
-      it { expect(iface.ipv4_address).to eq(Ronin::Support::Network::IP.new("127.0.0.1")) }
+      it { expect(iface.ipv4_address).to eq(Network::IP.new("127.0.0.1")) }
       it { expect(iface.mac_address).to be_nil }
       it { expect(iface.mtu).to eq(65_536) }
       it { expect(iface.ipv6_configs.size).to eq(1) }
@@ -66,7 +66,7 @@ RSpec.describe "Ifconfig.parse integration" do
 
       it { expect(iface).not_to be_operational }
       it { expect(iface).not_to be_up }
-      it { expect(iface.link_layer).to have_attributes(encapsulation: :ethernet) }
+      it { expect(iface.encapsulation).to eq(:ethernet) }
       it { expect(iface.ipv4_config).not_to be_present }
       it { expect(iface.ipv4_address).to be_nil }
       it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("08:00:27:aa:bb:cc")) }
@@ -104,19 +104,21 @@ RSpec.describe "Ifconfig.parse integration" do
     end
 
     it "all IPv4 addresses" do
-      expect(snapshot.all_ipv4_addresses.map(&:address)).to contain_exactly("192.168.1.42", "127.0.0.1")
+      expected = [Network::IP.new("192.168.1.42"), Network::IP.new("127.0.0.1")]
+      expect(snapshot.all_ipv4_addresses).to contain_exactly(*expected)
     end
 
     it "all IPv6 addresses" do
-      expect(snapshot.all_ipv6_addresses.map(&:address)).to contain_exactly(
-        "fe80::a00:27ff:fe4e:66a1", "2001:db8::1", "::1"
-      )
+      expected = [Network::IP.new("fe80::a00:27ff:fe4e:66a1"),
+                  Network::IP.new("2001:db8::1"),
+                  Network::IP.new("::1")]
+      expect(snapshot.all_ipv6_addresses).to contain_exactly(*expected)
     end
 
     it "all MAC addresses" do
-      expect(snapshot.all_mac_addresses.map(&:octets)).to contain_exactly(
-        "08:00:27:4e:66:a1", "08:00:27:aa:bb:cc"
-      )
+      expected = [Ifconfig::MacAddress.parse("08:00:27:4e:66:a1"),
+                  Ifconfig::MacAddress.parse("08:00:27:aa:bb:cc")]
+      expect(snapshot.all_mac_addresses).to contain_exactly(*expected)
     end
 
     it "total rx bytes" do
@@ -152,7 +154,7 @@ RSpec.describe "Ifconfig.parse integration" do
 
     it "eth0 is still parsed correctly" do
       expect(snapshot["eth0"]).not_to be_nil
-      expect(snapshot["eth0"].ipv4_address).to eq(Ronin::Support::Network::IP.new("192.168.1.42"))
+      expect(snapshot["eth0"].ipv4_address).to eq(Network::IP.new("192.168.1.42"))
     end
   end
 
@@ -166,7 +168,7 @@ RSpec.describe "Ifconfig.parse integration" do
 
     it "lo is parsed correctly" do
       expect(snapshot["lo"]).not_to be_nil
-      expect(snapshot["lo"].ipv4_address).to eq(Ronin::Support::Network::IP.new("127.0.0.1"))
+      expect(snapshot["lo"].ipv4_address).to eq(Network::IP.new("127.0.0.1"))
     end
 
     it "error 0 at line 0" do
