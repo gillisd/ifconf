@@ -2,60 +2,27 @@
 
 module Ifconfig
   class LinkLayer
-    ENCAP_MAP = {
-      "Ethernet" => :ethernet,
-      "Local Loopback" => :loopback,
-      "IPIP Tunnel" => :tunnel,
-      "IPv6-in-IPv4" => :tunnel,
-      "Point-to-Point" => :ppp,
-      "UNSPEC" => :none
-    }.freeze
-
     attr_reader :encapsulation, :hardware_addr, :tx_queue_len
 
-    def initialize(encapsulation, hardware_addr, tx_queue_len)
-      if encapsulation == :loopback && hardware_addr
-        raise Ifconfig::Error, "loopback must not have hardware address"
-      end
-      if encapsulation == :ethernet && hardware_addr.nil?
-        raise Ifconfig::Error, "ethernet must have hardware address"
-      end
-
+    def initialize(encapsulation:, hardware_addr:, tx_queue_len:)
       @encapsulation = encapsulation
       @hardware_addr = hardware_addr
       @tx_queue_len = tx_queue_len
       freeze
     end
 
-    def self.parse(encap_string, hwaddr, txqueuelen)
-      encapsulation = ENCAP_MAP.fetch(encap_string, :unknown)
-      hardware_addr = hwaddr ? MacAddress.parse(hwaddr) : nil
-      new(encapsulation, hardware_addr, txqueuelen)
+    def self.build(encap_string, hardware_addr, tx_queue_len)
+      klass = case encap_string
+              when "Ethernet" then EthernetLinkLayer
+              when "Local Loopback" then LoopbackLinkLayer
+              when "IPIP Tunnel", "IPv6-in-IPv4" then TunnelLinkLayer
+              when "Point-to-Point Protocol", "Point-to-Point" then PppLinkLayer
+              else UnknownLinkLayer
+              end
+      klass.new(hardware_addr: hardware_addr, tx_queue_len: tx_queue_len)
     end
 
-    def ethernet?
-      @encapsulation == :ethernet
-    end
-
-    def loopback?
-      @encapsulation == :loopback
-    end
-
-    def tunnel?
-      @encapsulation == :tunnel
-    end
-
-    def ppp?
-      @encapsulation == :ppp
-    end
-
-    def has_hardware_addr?
-      !@hardware_addr.nil?
-    end
-
-    def to_s
-      @encapsulation.to_s
-    end
+    def to_s = @encapsulation.to_s
 
     def ==(other)
       other.is_a?(LinkLayer) &&
@@ -66,8 +33,6 @@ module Ifconfig
 
     alias_method :eql?, :==
 
-    def hash
-      [@encapsulation, @hardware_addr, @tx_queue_len].hash
-    end
+    def hash = [@encapsulation, @hardware_addr, @tx_queue_len].hash
   end
 end
