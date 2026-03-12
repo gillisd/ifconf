@@ -69,6 +69,31 @@ RSpec.describe Ifconfig::Snapshot do
     it { expect(snapshot["lo"].name).to eq("lo") }
     it { expect(snapshot["enp0s8"].name).to eq("enp0s8") }
     it { expect(snapshot["nonexistent"]).to be_nil }
+    it { expect(snapshot[:eth0].name).to eq("eth0") }
+    it { expect(snapshot[:nonexistent]).to be_nil }
+  end
+
+  describe "#deconstruct_keys" do
+    it "returns all interfaces as symbol-keyed hash when keys is nil" do
+      result = snapshot.deconstruct_keys(nil)
+      expect(result.keys).to contain_exactly(:eth0, :lo, :enp0s8)
+      expect(result[:eth0]).to eq(eth0)
+    end
+
+    it "returns only requested keys" do
+      result = snapshot.deconstruct_keys([:eth0, :lo])
+      expect(result.keys).to contain_exactly(:eth0, :lo)
+    end
+
+    it "omits keys that do not match an interface" do
+      result = snapshot.deconstruct_keys([:eth0, :missing])
+      expect(result.keys).to contain_exactly(:eth0)
+    end
+
+    it "works with pattern matching" do
+      snapshot => { eth0: matched }
+      expect(matched).to eq(eth0)
+    end
   end
 
   describe "lookup by IP" do
