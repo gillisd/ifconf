@@ -38,6 +38,7 @@ module Fixtures
   MALFORMED_BLOCK = <<~BLOCK
     ???bogus: not_a_real_interface
             this line has no recognizable fields
+            neither does this one
   BLOCK
 
   MALFORMED_THEN_ETH0 = "#{MALFORMED_BLOCK}\n#{ETH0_BLOCK}"
@@ -45,9 +46,11 @@ module Fixtures
   TWO_MALFORMED_THEN_LO = <<~BLOCK
     ???bogus: not_a_real_interface
             this line has no recognizable fields
+            neither does this one
 
-    !!!also_broken: more garbage
-            still nothing useful
+    !!!also_broken: what even is this
+            more garbage
+            even more garbage
 
     lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
             inet 127.0.0.1  netmask 255.0.0.0
