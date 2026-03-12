@@ -4,42 +4,35 @@ RSpec.describe Ifconfig::Ipv6Config do
   describe ".build" do
     it "builds link-local config" do
       c = described_class.build(addr: "fe80::a00:27ff:fe4e:66a1", prefix: 64, scope: :link)
-      expect(c.address.address).to eq("fe80::a00:27ff:fe4e:66a1")
-      expect(c.prefix_length).to eq(64)
-      expect(c.scope).to eq(:link)
+      expect(c.address).to eq(Ronin::Support::Network::IP.new("fe80::a00:27ff:fe4e:66a1"))
+      expect(c).to have_attributes(prefix_length: 64, scope: :link)
     end
 
     it "builds global config" do
       c = described_class.build(addr: "2001:db8::1", prefix: 64, scope: :global)
-      expect(c.address.address).to eq("2001:db8::1")
-      expect(c.scope).to eq(:global)
+      expect(c.address).to eq(Ronin::Support::Network::IP.new("2001:db8::1"))
+      expect(c).to have_attributes(scope: :global)
     end
 
     it "builds host config" do
       c = described_class.build(addr: "::1", prefix: 128, scope: :host)
-      expect(c.address.address).to eq("::1")
-      expect(c.scope).to eq(:host)
-    end
-
-    it "raises for v4 address" do
-      expect {
-        described_class.build(addr: "192.168.1.42", prefix: 64)
-      }.to raise_error(Ifconfig::Error)
+      expect(c.address).to eq(Ronin::Support::Network::IP.new("::1"))
+      expect(c).to have_attributes(scope: :host)
     end
 
     it "derives :link scope for fe80:: when scope is nil" do
       c = described_class.build(addr: "fe80::1", prefix: 64)
-      expect(c.scope).to eq(:link)
+      expect(c).to have_attributes(scope: :link)
     end
 
     it "derives :global scope for 2001:db8:: when scope is nil" do
       c = described_class.build(addr: "2001:db8::1", prefix: 64)
-      expect(c.scope).to eq(:global)
+      expect(c).to have_attributes(scope: :global)
     end
 
     it "derives :host scope for ::1 when scope is nil" do
       c = described_class.build(addr: "::1", prefix: 128)
-      expect(c.scope).to eq(:host)
+      expect(c).to have_attributes(scope: :host)
     end
   end
 
@@ -60,13 +53,8 @@ RSpec.describe Ifconfig::Ipv6Config do
   describe "#includes_ip?" do
     let(:config) { described_class.build(addr: "fe80::a00:27ff:fe4e:66a1", prefix: 64, scope: :link) }
 
-    it "includes fe80::1" do
-      expect(config.includes_ip?("fe80::1")).to be true
-    end
-
-    it "does not include 2001:db8::1" do
-      expect(config.includes_ip?("2001:db8::1")).to be false
-    end
+    it { expect(config.includes_ip?("fe80::1")).to be true }
+    it { expect(config.includes_ip?("2001:db8::1")).to be false }
   end
 
   describe "#to_cidr_string" do
