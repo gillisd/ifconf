@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "ronin/support/network/ip"
+require "ronin/support/network/exceptions"
+
 module Ifconfig
   module Parsers
     class Ipv6LineParser
@@ -7,7 +10,7 @@ module Ifconfig
       SCOPE_PATTERN = /scopeid\s+0x[0-9a-f]+<(\w+)>/i
       PREFIXLEN_PATTERN = /\bprefixlen\s+(\d+)/
 
-      KNOWN_SCOPES = Set[:link, :global, :host, :site].freeze
+      KNOWN_SCOPES = Set[:link, :global, :host].freeze
 
       def self.parse(block)
         lines = block.find_lines(INET6_PATTERN)
@@ -18,8 +21,9 @@ module Ifconfig
         address = extract_address(line)
         prefix = extract_prefix_length(line)
         scope = extract_scope(line, address)
-
         Ipv6Config.build(addr: address, prefix: prefix, scope: scope)
+      rescue Ronin::Support::Network::InvalidIP => e
+        raise MalformedBlockError.new(e.message, raw_text: line)
       end
 
       def self.extract_address(line)
@@ -45,7 +49,7 @@ module Ifconfig
         end
 
         # Derive from address
-        ip = IpAddress.parse(address_str)
+        ip = Ronin::Support::Network::IP.new(address_str)
         Ipv6Config.derive_scope(ip)
       end
     end
