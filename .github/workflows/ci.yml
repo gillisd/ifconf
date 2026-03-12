@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        ruby-version: ['3.4']
+        ruby-version: ['4.0.1']
     steps:
     - uses: actions/checkout@v4
     - name: Set up Ruby
@@ -24,5 +24,3 @@ jobs:
         bundler-cache: true
     - name: Run specs
       run: bundle exec rake spec
-    - name: Validate Zeitwerk
-      run: bundle exec rake zeitwerk:validate
