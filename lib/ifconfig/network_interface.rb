@@ -19,6 +19,7 @@ module Ifconfig
     end
 
     def self.build(name:, flags:, link_layer:, ipv4_config: nil, ipv6_configs: [], statistics:)
+      ipv4_config ||= NullIpv4Config.new
       new(name: name, flags: flags, link_layer: link_layer,
           ipv4_config: ipv4_config, ipv6_configs: ipv6_configs, statistics: statistics)
     end
@@ -36,27 +37,11 @@ module Ifconfig
     end
 
     def loopback?
-      @flags.loopback? || @link_layer.loopback?
-    end
-
-    def ethernet?
-      @link_layer.ethernet?
-    end
-
-    def has_ipv4?
-      !@ipv4_config.nil?
-    end
-
-    def has_ipv6?
-      @ipv6_configs.any?
-    end
-
-    def has_ip?
-      has_ipv4? || has_ipv6?
+      @flags.loopback?
     end
 
     def ipv4_address
-      @ipv4_config&.address
+      @ipv4_config.address
     end
 
     def ipv6_addresses
@@ -65,7 +50,7 @@ module Ifconfig
 
     def all_addresses
       addrs = []
-      addrs << @ipv4_config.address if has_ipv4?
+      addrs << @ipv4_config.address if @ipv4_config.present?
       addrs.concat(ipv6_addresses)
       addrs
     end
@@ -91,17 +76,15 @@ module Ifconfig
     end
 
     def owns_ip?(ip)
-      ip_obj = ip.is_a?(IpAddress) ? ip : IpAddress.parse(ip.to_s)
+      ip_str = ip.to_s
+      return true if @ipv4_config.includes_ip?(ip_str)
 
-      if has_ipv4? && @ipv4_config.includes_ip?(ip_obj)
-        return true
-      end
-
-      @ipv6_configs.any? { |c| c.includes_ip?(ip_obj) }
+      @ipv6_configs.any? { |c| c.includes_ip?(ip_str) }
     end
 
     def subnet_size
-      @ipv4_config&.netmask&.host_count
+      count = @ipv4_config.host_count
+      count.zero? ? nil : count
     end
 
     def to_s

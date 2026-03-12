@@ -2,8 +2,8 @@
 
 RSpec.describe Ifconfig::NetworkInterface do
   let(:eth0_flags) { Ifconfig::InterfaceFlags.parse(4163, %w[UP BROADCAST RUNNING MULTICAST], 1500) }
-  let(:eth0_link) { Ifconfig::LinkLayer.parse("Ethernet", "08:00:27:4e:66:a1", 1000) }
-  let(:eth0_ipv4) { Ifconfig::Ipv4Config.build(addr: "192.168.1.42", mask: "255.255.255.0", bcast: "192.168.1.255") }
+  let(:eth0_link) { Ifconfig::LinkLayer.build("Ethernet", Ifconfig::MacAddress.parse("08:00:27:4e:66:a1"), 1000) }
+  let(:eth0_ipv4) { Ifconfig::Ipv4Config.build(addr: "192.168.1.42", prefix: 24, bcast: "192.168.1.255") }
   let(:eth0_ipv6_link) { Ifconfig::Ipv6Config.build(addr: "fe80::a00:27ff:fe4e:66a1", prefix: 64, scope: :link) }
   let(:eth0_ipv6_global) { Ifconfig::Ipv6Config.build(addr: "2001:db8::1", prefix: 64, scope: :global) }
   let(:eth0_stats) do
@@ -21,8 +21,8 @@ RSpec.describe Ifconfig::NetworkInterface do
   end
 
   let(:lo_flags) { Ifconfig::InterfaceFlags.parse(73, %w[UP LOOPBACK RUNNING], 65_536) }
-  let(:lo_link) { Ifconfig::LinkLayer.parse("Local Loopback", nil, 1000) }
-  let(:lo_ipv4) { Ifconfig::Ipv4Config.build(addr: "127.0.0.1", mask: "255.0.0.0") }
+  let(:lo_link) { Ifconfig::LinkLayer.build("Local Loopback", nil, 1000) }
+  let(:lo_ipv4) { Ifconfig::Ipv4Config.build(addr: "127.0.0.1", prefix: 8) }
   let(:lo_ipv6) { Ifconfig::Ipv6Config.build(addr: "::1", prefix: 128, scope: :host) }
   let(:lo_stats) do
     Ifconfig::InterfaceStatistics.build(
@@ -39,7 +39,7 @@ RSpec.describe Ifconfig::NetworkInterface do
   end
 
   let(:down_flags) { Ifconfig::InterfaceFlags.parse(4098, %w[BROADCAST MULTICAST], 1500) }
-  let(:down_link) { Ifconfig::LinkLayer.parse("Ethernet", "08:00:27:aa:bb:cc", 1000) }
+  let(:down_link) { Ifconfig::LinkLayer.build("Ethernet", Ifconfig::MacAddress.parse("08:00:27:aa:bb:cc"), 1000) }
   let(:down_stats) { Ifconfig::InterfaceStatistics.zero }
   let(:enp0s8) do
     described_class.build(
@@ -77,36 +77,30 @@ RSpec.describe Ifconfig::NetworkInterface do
     it { expect(eth0).to be_running }
     it { expect(eth0).to be_operational }
     it { expect(eth0).not_to be_loopback }
-    it { expect(eth0).to be_ethernet }
-    it { expect(eth0).to have_ipv4 }
-    it { expect(eth0).to have_ipv6 }
-    it { expect(eth0).to have_ip }
-    it { expect(eth0.ipv4_address.address).to eq("192.168.1.42") }
-    it { expect(eth0.ipv6_addresses.length).to eq(2) }
-    it { expect(eth0.all_addresses.length).to eq(3) }
-    it { expect(eth0.mac_address.octets).to eq("08:00:27:4e:66:a1") }
+    it { expect(eth0.ipv4_config).to be_present }
+    it { expect(eth0.ipv4_address).to eq(Ronin::Support::Network::IP.new("192.168.1.42")) }
+    it { expect(eth0.ipv6_configs.size).to eq(2) }
+    it { expect(eth0.all_addresses.size).to eq(3) }
+    it { expect(eth0.mac_address).to eq(Ifconfig::MacAddress.parse("08:00:27:4e:66:a1")) }
     it { expect(eth0.mtu).to eq(1500) }
     it { expect(eth0).not_to be_healthy }
   end
 
   describe "queries on lo" do
     it { expect(lo).to be_loopback }
-    it { expect(lo).not_to be_ethernet }
-    it { expect(lo).to have_ipv4 }
-    it { expect(lo.ipv4_address.address).to eq("127.0.0.1") }
+    it { expect(lo.ipv4_config).to be_present }
+    it { expect(lo.ipv4_address).to eq(Ronin::Support::Network::IP.new("127.0.0.1")) }
     it { expect(lo.mac_address).to be_nil }
     it { expect(lo.mtu).to eq(65_536) }
     it { expect(lo).to be_healthy }
   end
 
-  describe "queries on enp0s8" do
+  describe "queries on enp0s8 (down, no IP)" do
     it { expect(enp0s8).not_to be_up }
     it { expect(enp0s8).not_to be_operational }
-    it { expect(enp0s8).not_to have_ipv4 }
-    it { expect(enp0s8).not_to have_ipv6 }
-    it { expect(enp0s8).not_to have_ip }
+    it { expect(enp0s8.ipv4_config).not_to be_present }
     it { expect(enp0s8.ipv4_address).to be_nil }
-    it { expect(enp0s8.ipv6_addresses.length).to eq(0) }
+    it { expect(enp0s8.ipv6_configs).to be_empty }
   end
 
   describe "#owns_ip?" do
@@ -116,6 +110,16 @@ RSpec.describe Ifconfig::NetworkInterface do
     it { expect(eth0.owns_ip?("fe80::1")).to be true }
     it { expect(eth0.owns_ip?("2001:db8::99")).to be true }
     it { expect(eth0.owns_ip?("2001:db9::1")).to be false }
+  end
+
+  describe "#subnet_size" do
+    it "returns host count for configured IPv4" do
+      expect(eth0.subnet_size).to eq(eth0_ipv4.host_count)
+    end
+
+    it "returns nil when no IPv4 is configured" do
+      expect(enp0s8.subnet_size).to be_nil
+    end
   end
 
   describe "identity" do
@@ -131,5 +135,15 @@ RSpec.describe Ifconfig::NetworkInterface do
     it "eth0 and lo are not equal" do
       expect(eth0).not_to eq(lo)
     end
+  end
+
+  describe "frozen after construction" do
+    it { expect(eth0).to be_frozen }
+    it { expect(eth0.ipv6_configs).to be_frozen }
+  end
+
+  describe "#to_s and #inspect" do
+    it { expect(eth0.to_s).to eq("eth0") }
+    it { expect(eth0.inspect).to eq("#<Ifconfig::NetworkInterface name=eth0>") }
   end
 end
