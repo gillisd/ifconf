@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "ronin/support/network/exceptions"
+
 module Ifconfig
   module Parsers
     class Ipv4LineParser
@@ -9,11 +11,14 @@ module Ifconfig
         line = block.find_line(INET_PATTERN)
         return nil unless line
 
-        address = extract_address(line)
-        netmask = extract_netmask(line)
-        broadcast = extract_broadcast(line)
+        address    = extract_address(line)
+        netmask    = extract_netmask(line)
+        broadcast  = extract_broadcast(line)
+        prefix     = MaskConverter.dotted_to_prefix(netmask)
 
-        Ipv4Config.build(addr: address, mask: netmask, bcast: broadcast)
+        Ipv4Config.build(addr: address, prefix: prefix, bcast: broadcast)
+      rescue Ronin::Support::Network::InvalidIP => e
+        raise MalformedBlockError.new(e.message, raw_text: line)
       end
 
       def self.extract_address(line)
@@ -34,14 +39,6 @@ module Ifconfig
       def self.extract_broadcast(line)
         match = line.match(/\bbroadcast\s+(\S+)/)
         match ? match[1] : nil
-      end
-
-      def self.hex_mask?(raw)
-        raw.start_with?("0x")
-      end
-
-      def self.hex_to_dotted(hex)
-        MaskConverter.hex_to_dotted(hex)
       end
     end
   end

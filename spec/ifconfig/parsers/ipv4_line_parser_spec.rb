@@ -7,18 +7,16 @@ RSpec.describe Ifconfig::Parsers::Ipv4LineParser do
     it "parses eth0 block" do
       block = splitter.split(Fixtures::ETH0_BLOCK).first
       config = described_class.parse(block)
-      expect(config.address.address).to eq("192.168.1.42")
-      expect(config.netmask.mask_string).to eq("255.255.255.0")
-      expect(config.netmask.prefix_length).to eq(24)
-      expect(config.broadcast.address).to eq("192.168.1.255")
+      expect(config.address).to eq(Ronin::Support::Network::IP.new("192.168.1.42"))
+      expect(config).to have_attributes(prefix_length: 24)
+      expect(config.broadcast).to eq(Ronin::Support::Network::IP.new("192.168.1.255"))
     end
 
     it "parses lo block" do
       block = splitter.split(Fixtures::LO_BLOCK).first
       config = described_class.parse(block)
-      expect(config.address.address).to eq("127.0.0.1")
-      expect(config.netmask.mask_string).to eq("255.0.0.0")
-      expect(config.netmask.prefix_length).to eq(8)
+      expect(config.address).to eq(Ronin::Support::Network::IP.new("127.0.0.1"))
+      expect(config).to have_attributes(prefix_length: 8)
       expect(config.broadcast).to be_nil
     end
 
@@ -37,12 +35,20 @@ RSpec.describe Ifconfig::Parsers::Ipv4LineParser do
       }
     end
 
+    it "raises MalformedBlockError when address is invalid IP" do
+      raw = "test0: flags=4163<UP>  mtu 1500\n        inet not-an-ip  netmask 255.255.255.0\n        RX packets 0  bytes 0 (0.0 B)\n        RX errors 0  dropped 0  overruns 0  frame 0\n        TX packets 0  bytes 0 (0.0 B)\n        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0"
+      block = splitter.split(raw).first
+      expect {
+        described_class.parse(block)
+      }.to raise_error(Ifconfig::MalformedBlockError)
+    end
+
     it "handles inet with netmask but no broadcast" do
       raw = "test0: flags=4163<UP>  mtu 1500\n        inet 10.0.0.1  netmask 255.255.255.0\n        RX packets 0  bytes 0 (0.0 B)\n        RX errors 0  dropped 0  overruns 0  frame 0\n        TX packets 0  bytes 0 (0.0 B)\n        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0"
       block = splitter.split(raw).first
       config = described_class.parse(block)
-      expect(config.address.address).to eq("10.0.0.1")
-      expect(config.netmask.prefix_length).to eq(24)
+      expect(config.address).to eq(Ronin::Support::Network::IP.new("10.0.0.1"))
+      expect(config).to have_attributes(prefix_length: 24)
       expect(config.broadcast).to be_nil
     end
 
@@ -50,7 +56,7 @@ RSpec.describe Ifconfig::Parsers::Ipv4LineParser do
       raw = "test0: flags=4163<UP>  mtu 1500\n        inet 192.168.1.42  netmask 255.255.255.0  broadcast 192.168.1.255\n        inet 10.0.0.1  netmask 255.0.0.0\n        RX packets 0  bytes 0 (0.0 B)\n        RX errors 0  dropped 0  overruns 0  frame 0\n        TX packets 0  bytes 0 (0.0 B)\n        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0"
       block = splitter.split(raw).first
       config = described_class.parse(block)
-      expect(config.address.address).to eq("192.168.1.42")
+      expect(config.address).to eq(Ronin::Support::Network::IP.new("192.168.1.42"))
     end
   end
 end
