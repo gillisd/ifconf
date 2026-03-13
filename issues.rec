@@ -1,0 +1,24 @@
+%rec: Issue
+%key: Id
+%typedef: Status_t enum open in_progress closed
+%typedef: Description_t regexp /.*/
+%type: Id uuid
+%type: Title line
+%type: Description Description_t
+%type: Updated date
+%type: Status Status_t
+%auto: Id Updated
+
+Id: 314A3B62-1F1B-11F1-8254-FE6CB9572C2E
+Updated: Fri, 13 Mar 2026 16:28:27 -0400
+Title: Receiving error when doing basic parse (MacOS)
+Description: ruby -I lib -r zeitwerk -r ifconfig -e 'p Ifconfig.parse($<.read)' <(ifconfig)
++ /Users/davidgillis/repos/ifconfig/lib/ifconfig/interface_flags.rb:16:in 'Ifconfig::InterfaceFlags#initialize': mtu must be > 0 (Ifconfig::Error)
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig/interface_flags.rb:34:in 'Ifconfig::InterfaceFlags.parse'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig/parsers/header_line_parser.rb:15:in 'Ifconfig::Parsers::HeaderLineParser.parse'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:35:in 'Ifconfig.parse_block'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:20:in 'block in Ifconfig.parse'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:19:in 'Array#each'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:19:in 'Ifconfig.parse'
++ 	from -e:1:in '<main>'
+Status: open
