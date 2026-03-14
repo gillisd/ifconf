@@ -22,3 +22,13 @@ Description: ruby -I lib -r zeitwerk -r ifconfig -e 'p Ifconfig.parse($<.read)' 
 + 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:19:in 'Ifconfig.parse'
 + 	from -e:1:in '<main>'
 Status: open
+
+Id: 0F7D581A-1FEE-11F1-B39B-FE6CB9572C2E
+Updated: Sat, 14 Mar 2026 17:37:54 -0400
+Title: Opening bin/console, followed by parse raises error
+Description: Getting the following error in irb via bin/console:irb(main):001> Ifconfig.parse(`ifconfig`)
++ /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/site_ruby/4.0.0/bundler/rubygems_integration.rb:236:in 'block in Gem.replace_bin_path': can't find executable ifconfig for gem ifconfig (Gem::Exception)
++ 	from /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/site_ruby/4.0.0/rubygems.rb:238:in 'Gem.find_and_activate_spec_for_exe'
++ 	from /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/site_ruby/4.0.0/rubygems.rb:283:in 'Gem.activate_and_load_bin_path'
++ 	from /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/gems/4.0.0/bin/ifconfig:25:in '<main>'
+Status: open
