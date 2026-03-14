@@ -84,6 +84,23 @@ RSpec.describe Ifconfig::Parsers::Ipv6LineParser do
       expect(configs[0].scope).to eq(:global)
     end
 
+    it "strips zone ID from macOS IPv6 address" do
+      raw = "lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384\n\tinet6 fe80::1%lo0 prefixlen 64 scopeid 0x1"
+      block = splitter.split(raw).first
+      configs = described_class.parse(block)
+      expect(configs[0].address).to eq(Network::IP.new("fe80::1"))
+      expect(configs[0].prefix_length).to eq(64)
+      expect(configs[0].scope).to eq(:link)
+    end
+
+    it "strips zone ID from en0-style IPv6 address" do
+      raw = "en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n\tinet6 fe80::1c9a:5bff:fe12:3456%en0 prefixlen 64 scopeid 0x6"
+      block = splitter.split(raw).first
+      configs = described_class.parse(block)
+      expect(configs[0].address).to eq(Network::IP.new("fe80::1c9a:5bff:fe12:3456"))
+      expect(configs[0].scope).to eq(:link)
+    end
+
     it "falls back to address derivation for unrecognized scope" do
       scope = described_class.extract_scope(
         "        inet6 fe80::1  prefixlen 64  scopeid 0x40<site>",

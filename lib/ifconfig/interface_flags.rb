@@ -7,13 +7,14 @@ module Ifconfig
     KNOWN_FLAGS = Set[
       :up, :broadcast, :debug, :loopback, :pointopoint, :notrailers,
       :running, :noarp, :promisc, :allmulti, :master, :slave, :multicast,
-      :portsel, :automedia, :dynamic, :lower_up, :dormant, :echo
+      :portsel, :automedia, :dynamic, :lower_up, :dormant, :echo,
+      :smart, :simplex
     ].freeze
 
     attr_reader :flags, :raw_value, :mtu
 
     def initialize(flags, raw_value, mtu)
-      raise Ifconfig::Error, "mtu must be > 0" unless mtu > 0
+      raise Ifconfig::Error, "mtu must be >= 0" unless mtu >= 0
 
       @flags = flags.freeze
       @raw_value = raw_value

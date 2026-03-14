@@ -35,6 +35,35 @@ module Fixtures
 
   FULL_OUTPUT = "#{ETH0_BLOCK}\n#{LO_BLOCK}\n#{DOWN_BLOCK}"
 
+  MACOS_EN0_BLOCK = <<~BLOCK
+    en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
+    \toptions=400<CHANNEL_IO>
+    \tether 88:66:5a:12:34:56
+    \tinet6 fe80::1c9a:5bff:fe12:3456%en0 prefixlen 64 secured scopeid 0x6
+    \tinet 192.168.1.5 netmask 0xffffff00 broadcast 192.168.1.255
+    \tnd6 options=201<PERFORMNUD,DAD>
+    \tmedia: autoselect
+    \tstatus: active
+  BLOCK
+
+  MACOS_LO0_BLOCK = <<~BLOCK
+    lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384
+    \toptions=1203<RXCSUM,TXCSUM,TXSTATUS,SW_TIMESTAMP>
+    \tinet 127.0.0.1 netmask 0xff000000
+    \tinet6 ::1 prefixlen 128
+    \tinet6 fe80::1%lo0 prefixlen 64 scopeid 0x1
+    \tnd6 options=201<PERFORMNUD,DAD>
+  BLOCK
+
+  MACOS_AP1_BLOCK = <<~BLOCK
+    ap1: flags=8802<BROADCAST,SIMPLEX,MULTICAST> mtu 0
+    \tether 88:66:5a:12:34:57
+    \tmedia: autoselect
+    \tstatus: inactive
+  BLOCK
+
+  MACOS_FULL_OUTPUT = "#{MACOS_EN0_BLOCK}\n#{MACOS_LO0_BLOCK}\n#{MACOS_AP1_BLOCK}"
+
   MALFORMED_BLOCK = <<~BLOCK
     ???bogus: not_a_real_interface
             this line has no recognizable fields

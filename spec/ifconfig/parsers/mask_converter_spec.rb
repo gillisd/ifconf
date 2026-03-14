@@ -82,6 +82,20 @@ RSpec.describe Ifconfig::Parsers::MaskConverter do
     end
   end
 
+  describe ".to_prefix" do
+    it "dispatches dotted mask to dotted_to_prefix" do
+      expect(described_class.to_prefix("255.255.255.0")).to eq(24)
+    end
+
+    it "dispatches hex mask to hex_to_prefix" do
+      expect(described_class.to_prefix("0xffffff00")).to eq(24)
+    end
+
+    it "dispatches 0xff000000 to 8" do
+      expect(described_class.to_prefix("0xff000000")).to eq(8)
+    end
+  end
+
   describe "round-trip" do
     [0, 8, 16, 24, 25, 30, 31, 32].each do |prefix|
       it "round-trips prefix #{prefix} through dotted and back" do

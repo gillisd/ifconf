@@ -5,6 +5,10 @@ module Ifconfig
     module MaskConverter
       module_function
 
+      def to_prefix(mask)
+        mask.start_with?("0x") ? hex_to_prefix(mask) : dotted_to_prefix(mask)
+      end
+
       def dotted_to_prefix(mask)
         octets = mask.split(".").map(&:to_i)
         bits = octets.map { |o| o.to_s(2).rjust(8, "0") }.join
