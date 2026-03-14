@@ -188,7 +188,55 @@ RSpec.describe "Ifconfig.parse integration" do
     end
   end
 
-  describe "pipeline 9 — empty input" do
+  describe "pipeline 9 — macOS output" do
+    let(:snapshot) { Ifconfig.parse(Fixtures::MACOS_FULL_OUTPUT) }
+
+    it "parses 3 interfaces with 0 errors" do
+      expect(snapshot.count).to eq(3)
+      expect(snapshot.error_count).to eq(0)
+      expect(snapshot.names).to contain_exactly("en0", "lo0", "ap1")
+    end
+
+    describe "en0" do
+      let(:iface) { snapshot["en0"] }
+
+      it { expect(iface).to be_operational }
+      it { expect(iface.encapsulation).to eq(:ethernet) }
+      it { expect(iface.mtu).to eq(1500) }
+      it { expect(iface.ipv4_address).to eq(Network::IP.new("192.168.1.5")) }
+      it { expect(iface.ipv4_config.prefix_length).to eq(24) }
+      it { expect(iface.ipv4_config.broadcast).to eq(Network::IP.new("192.168.1.255")) }
+      it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("88:66:5a:12:34:56")) }
+      it { expect(iface.ipv6_configs.size).to eq(1) }
+      it { expect(iface.ipv6_configs[0].scope).to eq(:link) }
+      it { expect(iface.statistics).to eq(Ifconfig::InterfaceStatistics.zero) }
+    end
+
+    describe "lo0" do
+      let(:iface) { snapshot["lo0"] }
+
+      it { expect(iface).to be_operational }
+      it { expect(iface.mtu).to eq(16_384) }
+      it { expect(iface.ipv4_address).to eq(Network::IP.new("127.0.0.1")) }
+      it { expect(iface.ipv4_config.prefix_length).to eq(8) }
+      it { expect(iface.ipv6_configs.size).to eq(2) }
+      it { expect(iface.statistics).to eq(Ifconfig::InterfaceStatistics.zero) }
+    end
+
+    describe "ap1 (mtu 0, inactive)" do
+      let(:iface) { snapshot["ap1"] }
+
+      it { expect(iface.mtu).to eq(0) }
+      it { expect(iface).not_to be_up }
+      it { expect(iface.encapsulation).to eq(:ethernet) }
+      it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("88:66:5a:12:34:57")) }
+      it { expect(iface.ipv4_config).not_to be_present }
+      it { expect(iface.ipv6_configs).to be_empty }
+      it { expect(iface.statistics).to eq(Ifconfig::InterfaceStatistics.zero) }
+    end
+  end
+
+  describe "pipeline 10 — empty input" do
     let(:snapshot) { Ifconfig.parse("") }
 
     it "has 0 interfaces and 0 errors" do

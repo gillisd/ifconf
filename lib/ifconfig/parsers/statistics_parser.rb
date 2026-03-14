@@ -5,16 +5,8 @@ module Ifconfig
     class StatisticsParser
       def self.parse(block)
         rx_packets_line = block.find_line(/RX packets/)
-        raise MalformedBlockError.new(
-          "no RX packets line found in block",
-          raw_text: block.raw
-        ) unless rx_packets_line
-
         tx_packets_line = block.find_line(/TX packets/)
-        raise MalformedBlockError.new(
-          "no TX packets line found in block",
-          raw_text: block.raw
-        ) unless tx_packets_line
+        return InterfaceStatistics.zero unless rx_packets_line && tx_packets_line
 
         rx_errors_line = block.find_line(/RX errors/)
         tx_errors_line = block.find_line(/TX errors/)

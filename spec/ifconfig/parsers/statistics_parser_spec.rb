@@ -42,24 +42,25 @@ RSpec.describe Ifconfig::Parsers::StatisticsParser do
       expect(stats.tx_bytes).to eq(0)
     end
 
-    it "raises when RX packets line missing" do
+    it "returns zero stats when RX packets line missing" do
       raw = "test0: flags=4163<UP>  mtu 1500\n        TX packets 0  bytes 0 (0.0 B)\n        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0"
       block = splitter.split(raw).first
-      expect {
-        described_class.parse(block)
-      }.to raise_error(Ifconfig::MalformedBlockError) { |e|
-        expect(e.message).to eq("no RX packets line found in block")
-      }
+      stats = described_class.parse(block)
+      expect(stats).to eq(Ifconfig::InterfaceStatistics.zero)
     end
 
-    it "raises when TX packets line missing" do
+    it "returns zero stats when TX packets line missing" do
       raw = "test0: flags=4163<UP>  mtu 1500\n        RX packets 0  bytes 0 (0.0 B)\n        RX errors 0  dropped 0  overruns 0  frame 0"
       block = splitter.split(raw).first
-      expect {
-        described_class.parse(block)
-      }.to raise_error(Ifconfig::MalformedBlockError) { |e|
-        expect(e.message).to eq("no TX packets line found in block")
-      }
+      stats = described_class.parse(block)
+      expect(stats).to eq(Ifconfig::InterfaceStatistics.zero)
+    end
+
+    it "returns zero stats when no statistics lines present" do
+      raw = "en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n\tether 88:66:5a:12:34:56\n\tinet 192.168.1.5 netmask 0xffffff00 broadcast 192.168.1.255"
+      block = splitter.split(raw).first
+      stats = described_class.parse(block)
+      expect(stats).to eq(Ifconfig::InterfaceStatistics.zero)
     end
 
     it "defaults error counters to 0 when error lines missing" do
