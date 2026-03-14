@@ -14,7 +14,7 @@ module Ifconfig
         address    = extract_address(line)
         netmask    = extract_netmask(line)
         broadcast  = extract_broadcast(line)
-        prefix     = MaskConverter.dotted_to_prefix(netmask)
+        prefix     = MaskConverter.to_prefix(netmask)
 
         Ipv4Config.build(addr: address, prefix: prefix, bcast: broadcast)
       rescue Network::InvalidIP => e

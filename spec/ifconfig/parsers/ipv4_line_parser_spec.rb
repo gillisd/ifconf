@@ -52,6 +52,23 @@ RSpec.describe Ifconfig::Parsers::Ipv4LineParser do
       expect(config.broadcast).to be_nil
     end
 
+    it "parses macOS hex netmask" do
+      raw = "en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n\tether 88:66:5a:12:34:56\n\tinet 192.168.1.5 netmask 0xffffff00 broadcast 192.168.1.255"
+      block = splitter.split(raw).first
+      config = described_class.parse(block)
+      expect(config.address).to eq(Network::IP.new("192.168.1.5"))
+      expect(config).to have_attributes(prefix_length: 24)
+      expect(config.broadcast).to eq(Network::IP.new("192.168.1.255"))
+    end
+
+    it "parses macOS loopback hex netmask" do
+      raw = "lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384\n\tinet 127.0.0.1 netmask 0xff000000"
+      block = splitter.split(raw).first
+      config = described_class.parse(block)
+      expect(config.address).to eq(Network::IP.new("127.0.0.1"))
+      expect(config).to have_attributes(prefix_length: 8)
+    end
+
     it "uses only first inet line when two present" do
       raw = "test0: flags=4163<UP>  mtu 1500\n        inet 192.168.1.42  netmask 255.255.255.0  broadcast 192.168.1.255\n        inet 10.0.0.1  netmask 255.0.0.0\n        RX packets 0  bytes 0 (0.0 B)\n        RX errors 0  dropped 0  overruns 0  frame 0\n        TX packets 0  bytes 0 (0.0 B)\n        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0"
       block = splitter.split(raw).first
