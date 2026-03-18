@@ -1,7 +1,7 @@
-require 'ifconfig'
+require 'ifconf'
 require_relative 'support/fixtures'
 
-Network = Ifconfig::Network
+Network = Ifconf::Network
 
 RSpec.configure do |config|
   config.include Fixtures

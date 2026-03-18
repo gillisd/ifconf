@@ -1,21 +1,21 @@
 # 08 — Exception Hierarchy
 
 ```
-Ifconfig::Error < StandardError
+Ifconf::Error < StandardError
   │
-  ├── Ifconfig::MalformedBlockError
+  ├── Ifconf::MalformedBlockError
   │     Unparseable interface block.
   │     Carries: raw_text, line_number
   │
-  ├── Ifconfig::InvalidMacAddress
+  ├── Ifconf::InvalidMacAddress
   │     MAC address validation failed.
   │     Carries: raw_value
   │
-  ├── Ifconfig::InvalidSubnetMask
+  ├── Ifconf::InvalidSubnetMask
   │     Non-contiguous bits or out-of-range prefix.
   │     Carries: raw_value
   │
-  └── Ifconfig::InvalidInterfaceName
+  └── Ifconf::InvalidInterfaceName
         Name doesn't match /\A[a-zA-Z0-9.:_-]+\z/.
         Carries: raw_value
 ```
@@ -25,14 +25,14 @@ used directly. Parsers rescue it at the boundary and wrap in
 `MalformedBlockError`.
 
 All exceptions live in `lib/ifconfig/errors.rb` and are autoloaded by
-Zeitwerk. `Ifconfig::Error` is already defined in `lib/ifconfig.rb`.
+Zeitwerk. `Ifconf::Error` is already defined in `lib/ifconfig.rb`.
 
 ## Usage Patterns
 
 ### In the Parser (non-fatal → collected as ParseError)
 
 ```pseudo
-module Ifconfig
+module Ifconf
   def self.parse(raw)
     errors = []
 

@@ -1,6 +1,6 @@
 # ifconfig Parser — Spec Skeleton
 #
-# Behavioral contract for Ifconfig and all domain types.
+# Behavioral contract for Ifconf and all domain types.
 # Intended consumer: a coding agent implementing both code and tests.
 #
 # Test framework: RSpec (configured in .rspec and spec/spec_helper.rb)
@@ -36,9 +36,9 @@
 # Namespace convention:
 #   This spec uses short class names (e.g. MacAddress, MalformedBlockError).
 #   Under Zeitwerk, the full names are:
-#     Ifconfig::MacAddress, Ifconfig::MalformedBlockError, etc.
-#     Ifconfig::Parsers::MaskConverter, Ifconfig::Parsers::HeaderLineParser, etc.
-#   Ifconfig::Error < StandardError is the base exception class.
+#     Ifconf::MacAddress, Ifconf::MalformedBlockError, etc.
+#     Ifconf::Parsers::MaskConverter, Ifconf::Parsers::HeaderLineParser, etc.
+#   Ifconf::Error < StandardError is the base exception class.
 #
 # Polymorphism convention:
 #   No type-checking predicates (has_ipv4?, ethernet?, is_a? checks).
@@ -931,26 +931,26 @@ unit_specs:
 # ============================================================================
 
   Exceptions:
-    # All inherit from Ifconfig::Error which inherits StandardError.
+    # All inherit from Ifconf::Error which inherits StandardError.
     # There is NO InvalidIpAddress — use Network::InvalidIP directly.
 
     MalformedBlockError:
-      - inherits Ifconfig::Error
+      - inherits Ifconf::Error
       - constructed with message "bad", raw_text "raw_data", line_number 5
         → raw_text: "raw_data", line_number: 5
 
     InvalidMacAddress:
-      - inherits Ifconfig::Error
+      - inherits Ifconf::Error
       - constructed with "not-a-mac"
         → raw_value: "not-a-mac", message: "invalid MAC address: not-a-mac"
 
     InvalidSubnetMask:
-      - inherits Ifconfig::Error
+      - inherits Ifconf::Error
       - constructed with "255.0.255.0"
         → raw_value: "255.0.255.0", message: "invalid subnet mask: 255.0.255.0"
 
     InvalidInterfaceName:
-      - inherits Ifconfig::Error
+      - inherits Ifconf::Error
       - constructed with "eth 0"
         → raw_value: "eth 0", message: "invalid interface name: eth 0"
 

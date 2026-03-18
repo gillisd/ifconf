@@ -1,10 +1,10 @@
 # 06 — Domain Services: Full Method Catalog
 
-## 6.1 Ifconfig (Public API)
+## 6.1 Ifconf (Public API)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ Ifconfig (Module — Public API)                            │
+│ Ifconf (Module — Public API)                            │
 │                                                                 │
 │ DEPENDENCIES (internal only)                                    │
 │   RawTextSplitter, HeaderLineParser, LinkLayerParser,           │
