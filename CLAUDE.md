@@ -1,6 +1,6 @@
-# Ifconfig Parser
+# Ifconf
 
-Gem `ifconfig`, module `Ifconfig`. Public API: `Ifconfig.parse(raw_text) → Snapshot`.
+Gem `ifconf`, module `Ifconf`. Public API: `Ifconf.parse(raw_text) → Snapshot`.
 Parses Linux `ifconfig -a` output into a rich domain model.
 
 ## Key Files
@@ -59,20 +59,20 @@ require 'ronin/support/text/patterns'
 
 File paths determine class names:
 
-- `lib/ifconfig/mac_address.rb` → `Ifconfig::MacAddress`
-- `lib/ifconfig/parsers/mask_converter.rb` → `Ifconfig::Parsers::MaskConverter`
+- `lib/ifconf/mac_address.rb` → `Ifconf::MacAddress`
+- `lib/ifconf/parsers/mask_converter.rb` → `Ifconf::Parsers::MaskConverter`
 
-All classes live under `module Ifconfig`. Parsers live under `Ifconfig::Parsers`.
+All classes live under `module Ifconf`. Parsers live under `Ifconf::Parsers`.
 
 ## Exceptions
 
-All exceptions namespaced under `Ifconfig`:
+All exceptions namespaced under `Ifconf`:
 
-- `Ifconfig::Error < StandardError` (defined in `lib/ifconfig.rb`)
-- `Ifconfig::MalformedBlockError < Ifconfig::Error`
-- `Ifconfig::InvalidMacAddress < Ifconfig::Error`
-- `Ifconfig::InvalidSubnetMask < Ifconfig::Error`
-- `Ifconfig::InvalidInterfaceName < Ifconfig::Error`
+- `Ifconf::Error < StandardError` (defined in `lib/ifconf.rb`)
+- `Ifconf::MalformedBlockError < Ifconf::Error`
+- `Ifconf::InvalidMacAddress < Ifconf::Error`
+- `Ifconf::InvalidSubnetMask < Ifconf::Error`
+- `Ifconf::InvalidInterfaceName < Ifconf::Error`
 
 There is NO `InvalidIpAddress`. Parsers rescue `Network::InvalidIP` directly.
 
@@ -108,7 +108,7 @@ There is NO `InvalidIpAddress`. Parsers rescue `Network::InvalidIP` directly.
 
 ## Build Order
 
-1. **Exceptions** — `lib/ifconfig/errors.rb`
+1. **Exceptions** — `lib/ifconf/errors.rb`
 2. **MacAddress** — uses ronin `MAC_ADDR` regex
 3. **MaskConverter** — pure functions, prefix↔dotted conversion
 4. **Ipv4Config + NullIpv4Config** — uses `Network::IP`, `IPRange::CIDR`
@@ -120,15 +120,15 @@ There is NO `InvalidIpAddress`. Parsers rescue `Network::InvalidIP` directly.
 10. **NetworkInterface** — depends on all above
 11. **Snapshot** — depends on NetworkInterface
 12. **Parsers** — produce all domain objects from text
-13. **Top-level `Ifconfig.parse`** — orchestrator
+13. **Top-level `Ifconf.parse`** — orchestrator
 14. **Integration tests**
 
 ## File Layout
 
 ```
 lib/
-  ifconfig.rb
-  ifconfig/
+  ifconf.rb
+  ifconf/
     version.rb
     errors.rb
     mac_address.rb
@@ -159,7 +159,7 @@ spec/
   spec_helper.rb
   support/
     fixtures.rb
-  ifconfig/
+  ifconf/
     mac_address_spec.rb
     ipv4_config_spec.rb
     null_ipv4_config_spec.rb

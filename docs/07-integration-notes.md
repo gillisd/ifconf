@@ -20,7 +20,7 @@ require 'open3'
 stdout, stderr, status = Open3.capture3('/sbin/ifconfig', '-a')
 raise "ifconfig failed (#{status.exitstatus}): #{stderr}" unless status.success?
 
-snapshot = Ifconfig.parse(stdout)
+snapshot = Ifconf.parse(stdout)
 ```
 
 If the caller needs a reusable gateway abstraction for testing, they can build
@@ -32,12 +32,12 @@ The parser returns a `Snapshot` value. The caller decides what to do with it:
 
 ```ruby
 # Option 1: Don't persist (one-shot inspection)
-snapshot = Ifconfig.parse(raw)
+snapshot = Ifconf.parse(raw)
 puts snapshot.operational.map(&:name)
 
 # Option 2: Simple in-memory history
 history = []
-history << Ifconfig.parse(raw)
+history << Ifconf.parse(raw)
 
 # Option 3: Serialize to JSON/YAML
 File.write("snapshot.json", snapshot.to_h.to_json)
@@ -55,8 +55,8 @@ end
 Comparing two snapshots is a caller concern. A simple approach:
 
 ```ruby
-old_snap = Ifconfig.parse(old_raw)
-new_snap = Ifconfig.parse(new_raw)
+old_snap = Ifconf.parse(old_raw)
+new_snap = Ifconf.parse(new_raw)
 
 added   = new_snap.names - old_snap.names
 removed = old_snap.names - new_snap.names
@@ -78,7 +78,7 @@ Parse errors are collected on `Snapshot#errors` as `ParseError` value objects.
 The caller decides the policy:
 
 ```ruby
-snapshot = Ifconfig.parse(raw)
+snapshot = Ifconf.parse(raw)
 
 # Strict: fail if any errors
 raise "Parse errors: #{snapshot.errors.map(&:message)}" if snapshot.errors?
