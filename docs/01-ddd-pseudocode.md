@@ -136,7 +136,7 @@ inspects `snapshot.errors` directly after parsing.
 
 ```pseudo
 # Caller-side error handling:
-snapshot = Ifconfig.parse(rawOutput)
+snapshot = Ifconf.parse(rawOutput)
 
 for each error in snapshot.errors:
     log(error.severity, error.reason,
@@ -147,7 +147,7 @@ for each error in snapshot.errors:
 ## 5. Parser — Public API
 
 ```pseudo
-Module Ifconfig:
+Module Ifconf:
 
     .parse(rawOutput: String): Snapshot
 

@@ -18,10 +18,10 @@ via `InvalidIP`, `%iface` suffix stripping.
 Our IpAddress added nothing. Use `Network::IP` directly everywhere.
 
 **Files deleted:**
-- `lib/ifconfig/ip_address.rb`
-- `lib/ifconfig/ipv4_address.rb` (never created)
-- `lib/ifconfig/ipv6_address.rb` (never created)
-- `spec/ifconfig/ip_address_spec.rb`
+- `lib/ifconf/ip_address.rb`
+- `lib/ifconf/ipv4_address.rb` (never created)
+- `lib/ifconf/ipv6_address.rb` (never created)
+- `spec/ifconf/ip_address_spec.rb`
 - `docs/04-value-objects.md` §4.2
 
 ### Delete SubnetMask
@@ -34,8 +34,8 @@ Callers who want the dotted mask back call
 `MaskConverter.prefix_to_dotted(config.prefix_length)`.
 
 **Files deleted:**
-- `lib/ifconfig/subnet_mask.rb`
-- `spec/ifconfig/subnet_mask_spec.rb`
+- `lib/ifconf/subnet_mask.rb`
+- `spec/ifconf/subnet_mask_spec.rb`
 - `docs/04-value-objects.md` §4.3
 
 ### Delete InvalidIpAddress
@@ -44,8 +44,8 @@ Parsers rescue `Ronin::Support::Network::InvalidIP` directly and
 wrap in `MalformedBlockError` at the parse boundary.
 
 **Files deleted:**
-- Remove from `lib/ifconfig/errors.rb`
-- Remove from `spec/ifconfig/errors_spec.rb`
+- Remove from `lib/ifconf/errors.rb`
+- Remove from `spec/ifconf/errors_spec.rb`
 
 ### Keep InvalidSubnetMask
 
@@ -123,12 +123,12 @@ end
 ### LinkLayer → subclass hierarchy (unchanged from refactoring plan)
 
 ```
-Ifconfig::LinkLayer (base)
-  ├── Ifconfig::EthernetLinkLayer    # hardware_addr → MacAddress (required)
-  ├── Ifconfig::LoopbackLinkLayer    # hardware_addr → nil
-  ├── Ifconfig::TunnelLinkLayer      # hardware_addr → nil
-  ├── Ifconfig::PppLinkLayer         # hardware_addr → nil
-  └── Ifconfig::UnknownLinkLayer     # hardware_addr → nil
+Ifconf::LinkLayer (base)
+  ├── Ifconf::EthernetLinkLayer    # hardware_addr → MacAddress (required)
+  ├── Ifconf::LoopbackLinkLayer    # hardware_addr → nil
+  ├── Ifconf::TunnelLinkLayer      # hardware_addr → nil
+  ├── Ifconf::PppLinkLayer         # hardware_addr → nil
+  └── Ifconf::UnknownLinkLayer     # hardware_addr → nil
 ```
 
 Every subclass responds to `#hardware_addr` and `#encapsulation`.
@@ -204,11 +204,11 @@ instead of constructing a `SubnetMask`.
 ## Revised class catalog
 
 ```
-Ifconfig (Module)
+Ifconf (Module)
   .parse(raw_text) → Snapshot
 
 
-Ifconfig::MacAddress
+Ifconf::MacAddress
   .parse(raw) → MacAddress
   .valid?(raw) → Boolean
   .extract_all(text) → Array<MacAddress>
@@ -222,7 +222,7 @@ Ifconfig::MacAddress
   #== #eql? #hash
 
 
-Ifconfig::Ipv4Config
+Ifconf::Ipv4Config
   .build(addr:, prefix:, bcast:) → Ipv4Config
   #address → Network::IP
   #broadcast → Network::IP | nil
@@ -236,7 +236,7 @@ Ifconfig::Ipv4Config
   #present? → true
   #== #eql? #hash
 
-Ifconfig::NullIpv4Config
+Ifconf::NullIpv4Config
   #address → nil
   #broadcast → nil
   #prefix_length → nil
@@ -249,7 +249,7 @@ Ifconfig::NullIpv4Config
   #present? → false
 
 
-Ifconfig::Ipv6Config
+Ifconf::Ipv6Config
   .build(addr:, prefix:, scope:) → Ipv6Config
   #address → Network::IP
   #prefix_length → Integer
@@ -261,7 +261,7 @@ Ifconfig::Ipv6Config
   #== #eql? #hash
 
 
-Ifconfig::InterfaceFlags
+Ifconf::InterfaceFlags
   .parse(raw_value, flag_names, mtu) → InterfaceFlags
   #flags → Set<Symbol>
   #raw_value → Integer
@@ -282,7 +282,7 @@ Ifconfig::InterfaceFlags
   #== #eql? #hash
 
 
-Ifconfig::LinkLayer (Base)
+Ifconf::LinkLayer (Base)
   .build(encap_string, hwaddr, txqueuelen) → subclass
   #encapsulation → Symbol
   #hardware_addr → MacAddress | nil
@@ -290,28 +290,28 @@ Ifconfig::LinkLayer (Base)
   #to_s → String
   #== #eql? #hash
 
-Ifconfig::EthernetLinkLayer < LinkLayer
+Ifconf::EthernetLinkLayer < LinkLayer
   #encapsulation → :ethernet
   #hardware_addr → MacAddress          # always present
 
-Ifconfig::LoopbackLinkLayer < LinkLayer
+Ifconf::LoopbackLinkLayer < LinkLayer
   #encapsulation → :loopback
   #hardware_addr → nil
 
-Ifconfig::TunnelLinkLayer < LinkLayer
+Ifconf::TunnelLinkLayer < LinkLayer
   #encapsulation → :tunnel
   #hardware_addr → nil
 
-Ifconfig::PppLinkLayer < LinkLayer
+Ifconf::PppLinkLayer < LinkLayer
   #encapsulation → :ppp
   #hardware_addr → nil
 
-Ifconfig::UnknownLinkLayer < LinkLayer
+Ifconf::UnknownLinkLayer < LinkLayer
   #encapsulation → :unknown
   #hardware_addr → nil
 
 
-Ifconfig::InterfaceStatistics
+Ifconf::InterfaceStatistics
   .zero → InterfaceStatistics
   .build(rx:, tx:, collisions:) → InterfaceStatistics
   #rx_packets → Integer
@@ -340,7 +340,7 @@ Ifconfig::InterfaceStatistics
   #== #eql? #hash
 
 
-Ifconfig::ParseError
+Ifconf::ParseError
   .build(raw:, reason:, line:, severity:) → ParseError
   #raw_fragment → String
   #reason → String
@@ -354,7 +354,7 @@ Ifconfig::ParseError
   #== #eql? #hash
 
 
-Ifconfig::NetworkInterface
+Ifconf::NetworkInterface
   .build(name:, flags:, link_layer:, ipv4_config:, ipv6_configs:, statistics:)
   #name → String
   #flags → InterfaceFlags
@@ -381,7 +381,7 @@ Ifconfig::NetworkInterface
   #inspect → String
 
 
-Ifconfig::Snapshot
+Ifconf::Snapshot
   .build(interfaces:, errors:) → Snapshot
   #captured_at → Time
   #interfaces → Hash
@@ -414,11 +414,11 @@ Ifconfig::Snapshot
   #each → yields NetworkInterface     # Enumerable
 
 
-Ifconfig::Parsers::RawTextSplitter
+Ifconf::Parsers::RawTextSplitter
   .split(raw) → Array<RawBlock>
   .detect_format(raw) → Symbol
 
-Ifconfig::Parsers::RawBlock
+Ifconf::Parsers::RawBlock
   #start_line → Integer
   #lines → Array<String>
   #raw → String
@@ -428,22 +428,22 @@ Ifconfig::Parsers::RawBlock
   #find_lines(pattern) → Array<String>
   #empty? → Boolean
 
-Ifconfig::Parsers::HeaderLineParser
+Ifconf::Parsers::HeaderLineParser
   .parse(line) → HeaderResult
 
-Ifconfig::Parsers::LinkLayerParser
+Ifconf::Parsers::LinkLayerParser
   .parse(block) → LinkLayer subclass
 
-Ifconfig::Parsers::Ipv4LineParser
+Ifconf::Parsers::Ipv4LineParser
   .parse(block) → Ipv4Config | nil
 
-Ifconfig::Parsers::Ipv6LineParser
+Ifconf::Parsers::Ipv6LineParser
   .parse(block) → Array<Ipv6Config>
 
-Ifconfig::Parsers::StatisticsParser
+Ifconf::Parsers::StatisticsParser
   .parse(block) → InterfaceStatistics
 
-Ifconfig::Parsers::MaskConverter
+Ifconf::Parsers::MaskConverter
   .dotted_to_prefix(mask) → Integer
   .prefix_to_dotted(prefix) → String
   .hex_to_prefix(hex) → Integer
@@ -453,11 +453,11 @@ Ifconfig::Parsers::MaskConverter
   .valid_mask?(mask) → Boolean
 
 
-Ifconfig::Error < StandardError
-Ifconfig::MalformedBlockError < Error
-Ifconfig::InvalidMacAddress < Error
-Ifconfig::InvalidSubnetMask < Error
-Ifconfig::InvalidInterfaceName < Error
+Ifconf::Error < StandardError
+Ifconf::MalformedBlockError < Error
+Ifconf::InvalidMacAddress < Error
+Ifconf::InvalidSubnetMask < Error
+Ifconf::InvalidInterfaceName < Error
 ```
 
 
@@ -559,7 +559,7 @@ require 'ronin/support/text/patterns'        # MAC_ADDR regex
 10. NetworkInterface (depends on all above)
 11. Snapshot (depends on NetworkInterface)
 12. Parsers (produce all of the above from text)
-13. Top-level `Ifconfig.parse` (orchestrator)
+13. Top-level `Ifconf.parse` (orchestrator)
 14. Integration tests
 
 

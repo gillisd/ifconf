@@ -7,8 +7,8 @@ namespace :zeitwerk do
   desc "Verify all files follow Zeitwerk naming conventions"
   task :validate do
     ruby "-e", <<~RUBY
-      require 'ifconfig'
-      Ifconfig::LOADER.eager_load(force: true)
+      require 'ifconf'
+      Ifconf::LOADER.eager_load(force: true)
       puts 'Zeitwerk: All files loaded successfully.'
     RUBY
   end

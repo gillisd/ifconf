@@ -21,7 +21,7 @@ Description: ruby -I lib -r zeitwerk -r ifconfig -e 'p Ifconfig.parse($<.read)' 
 + 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:19:in 'Array#each'
 + 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:19:in 'Ifconfig.parse'
 + 	from -e:1:in '<main>'
-Status: open
+Status: closed
 
 Id: 0F7D581A-1FEE-11F1-B39B-FE6CB9572C2E
 Updated: Sat, 14 Mar 2026 17:37:54 -0400
@@ -31,4 +31,10 @@ Description: Getting the following error in irb via bin/console:irb(main):001> I
 + 	from /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/site_ruby/4.0.0/rubygems.rb:238:in 'Gem.find_and_activate_spec_for_exe'
 + 	from /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/site_ruby/4.0.0/rubygems.rb:283:in 'Gem.activate_and_load_bin_path'
 + 	from /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/gems/4.0.0/bin/ifconfig:25:in '<main>'
-Status: open
+Status: closed
+
+Id: bc7c44fe-2241-11f1-879e-f68f10855855
+Updated: Tue, 17 Mar 2026 20:41:55 +0000
+Title: Rename gem — "ifconfig" is taken on RubyGems
+Description: The name "ifconfig" is already taken on rubygems.org. Chosen name: ifconf (mirrors POSIX struct ifconf). Gem, module, paths, and docs all renamed.
+Status: closed
