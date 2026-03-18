@@ -26,6 +26,11 @@ def bump_version_in_file
   end
 end
 
+def show_current_version
+  require_relative "../lib/ifconf/version"
+  puts "Current version: #{Ifconf::VERSION}"
+end
+
 def commit_version_change
   require_relative "../lib/ifconf/version"
   sh "git add #{VERSION_FILE_PATH}"
@@ -42,6 +47,8 @@ end
 
 namespace :version do
   desc "Display the current version"
+  task(:current) { show_current_version }
+
   desc "Bump the patch version"
   task(:bump) { bump_version_in_file }
 
