@@ -1,0 +1,34 @@
+%rec: Issue
+%key: Id
+%typedef: Status_t enum open in_progress closed
+%typedef: Description_t regexp /.*/
+%type: Id uuid
+%type: Title line
+%type: Description Description_t
+%type: Updated date
+%type: Status Status_t
+%auto: Id Updated
+
+Id: 314A3B62-1F1B-11F1-8254-FE6CB9572C2E
+Updated: Fri, 13 Mar 2026 16:28:27 -0400
+Title: Receiving error when doing basic parse (MacOS)
+Description: ruby -I lib -r zeitwerk -r ifconfig -e 'p Ifconfig.parse($<.read)' <(ifconfig)
++ /Users/davidgillis/repos/ifconfig/lib/ifconfig/interface_flags.rb:16:in 'Ifconfig::InterfaceFlags#initialize': mtu must be > 0 (Ifconfig::Error)
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig/interface_flags.rb:34:in 'Ifconfig::InterfaceFlags.parse'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig/parsers/header_line_parser.rb:15:in 'Ifconfig::Parsers::HeaderLineParser.parse'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:35:in 'Ifconfig.parse_block'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:20:in 'block in Ifconfig.parse'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:19:in 'Array#each'
++ 	from /Users/davidgillis/repos/ifconfig/lib/ifconfig.rb:19:in 'Ifconfig.parse'
++ 	from -e:1:in '<main>'
+Status: open
+
+Id: 0F7D581A-1FEE-11F1-B39B-FE6CB9572C2E
+Updated: Sat, 14 Mar 2026 17:37:54 -0400
+Title: Opening bin/console, followed by parse raises error
+Description: Getting the following error in irb via bin/console:irb(main):001> Ifconfig.parse(`ifconfig`)
++ /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/site_ruby/4.0.0/bundler/rubygems_integration.rb:236:in 'block in Gem.replace_bin_path': can't find executable ifconfig for gem ifconfig (Gem::Exception)
++ 	from /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/site_ruby/4.0.0/rubygems.rb:238:in 'Gem.find_and_activate_spec_for_exe'
++ 	from /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/site_ruby/4.0.0/rubygems.rb:283:in 'Gem.activate_and_load_bin_path'
++ 	from /Users/davidgillis/.rbenv/versions/4.0.1/lib/ruby/gems/4.0.0/bin/ifconfig:25:in '<main>'
+Status: open
