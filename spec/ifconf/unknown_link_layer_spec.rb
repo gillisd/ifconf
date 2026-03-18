@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::UnknownLinkLayer do
   subject(:ll) { described_class.new }
 

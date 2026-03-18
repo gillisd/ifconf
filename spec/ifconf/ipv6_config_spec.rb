@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::Ipv6Config do
   describe ".build" do
     it "builds link-local config" do

@@ -1,6 +1,6 @@
 require "bundler/gem_tasks"
 require "rspec/core/rake_task"
-require 'rubocop/rake_task'
+require "rubocop/rake_task"
 
 RSpec::Core::RakeTask.new(:spec)
 RuboCop::RakeTask.new do |task|
@@ -13,7 +13,7 @@ namespace :zeitwerk do
   task :validate do
     ruby "-e", <<~RUBY
       require 'ifconf'
-      Ifconf::LOADER.eager_load(force: true)
+      Ifconf.loader.eager_load(force: true)
       puts 'Zeitwerk: All files loaded successfully.'
     RUBY
   end
