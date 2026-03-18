@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-RSpec.describe "Ifconfig.parse integration" do
-  let(:snapshot) { Ifconfig.parse(Fixtures::FULL_OUTPUT) }
+RSpec.describe "Ifconf.parse integration" do
+  let(:snapshot) { Ifconf.parse(Fixtures::FULL_OUTPUT) }
 
   describe "pipeline 1 — parse and count" do
     it "parses 3 interfaces with 0 errors" do
@@ -41,7 +41,7 @@ RSpec.describe "Ifconfig.parse integration" do
       it { expect(iface.encapsulation).to eq(:ethernet) }
       it { expect(iface.ipv4_config).to be_present }
       it { expect(iface.ipv4_address).to eq(Network::IP.new("192.168.1.42")) }
-      it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("08:00:27:4e:66:a1")) }
+      it { expect(iface.mac_address).to eq(Ifconf::MacAddress.parse("08:00:27:4e:66:a1")) }
       it { expect(iface.mtu).to eq(1500) }
       it { expect(iface.ipv6_configs.size).to eq(2) }
       it { expect(iface).not_to be_healthy }
@@ -69,7 +69,7 @@ RSpec.describe "Ifconfig.parse integration" do
       it { expect(iface.encapsulation).to eq(:ethernet) }
       it { expect(iface.ipv4_config).not_to be_present }
       it { expect(iface.ipv4_address).to be_nil }
-      it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("08:00:27:aa:bb:cc")) }
+      it { expect(iface.mac_address).to eq(Ifconf::MacAddress.parse("08:00:27:aa:bb:cc")) }
       it { expect(iface.ipv6_configs).to be_empty }
     end
   end
@@ -116,8 +116,8 @@ RSpec.describe "Ifconfig.parse integration" do
     end
 
     it "all MAC addresses" do
-      expected = [Ifconfig::MacAddress.parse("08:00:27:4e:66:a1"),
-                  Ifconfig::MacAddress.parse("08:00:27:aa:bb:cc")]
+      expected = [Ifconf::MacAddress.parse("08:00:27:4e:66:a1"),
+                  Ifconf::MacAddress.parse("08:00:27:aa:bb:cc")]
       expect(snapshot.all_mac_addresses).to contain_exactly(*expected)
     end
 
@@ -135,7 +135,7 @@ RSpec.describe "Ifconfig.parse integration" do
   end
 
   describe "pipeline 7 — graceful degradation (single error)" do
-    let(:snapshot) { Ifconfig.parse(Fixtures::MALFORMED_THEN_ETH0) }
+    let(:snapshot) { Ifconf.parse(Fixtures::MALFORMED_THEN_ETH0) }
 
     it "has 1 interface and 1 error" do
       expect(snapshot.count).to eq(1)
@@ -159,7 +159,7 @@ RSpec.describe "Ifconfig.parse integration" do
   end
 
   describe "pipeline 8 — graceful degradation (multiple errors)" do
-    let(:snapshot) { Ifconfig.parse(Fixtures::TWO_MALFORMED_THEN_LO) }
+    let(:snapshot) { Ifconf.parse(Fixtures::TWO_MALFORMED_THEN_LO) }
 
     it "has 1 interface and 2 errors" do
       expect(snapshot.count).to eq(1)
@@ -189,7 +189,7 @@ RSpec.describe "Ifconfig.parse integration" do
   end
 
   describe "pipeline 9 — macOS output" do
-    let(:snapshot) { Ifconfig.parse(Fixtures::MACOS_FULL_OUTPUT) }
+    let(:snapshot) { Ifconf.parse(Fixtures::MACOS_FULL_OUTPUT) }
 
     it "parses 3 interfaces with 0 errors" do
       expect(snapshot.count).to eq(3)
@@ -206,10 +206,10 @@ RSpec.describe "Ifconfig.parse integration" do
       it { expect(iface.ipv4_address).to eq(Network::IP.new("192.168.1.5")) }
       it { expect(iface.ipv4_config.prefix_length).to eq(24) }
       it { expect(iface.ipv4_config.broadcast).to eq(Network::IP.new("192.168.1.255")) }
-      it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("88:66:5a:12:34:56")) }
+      it { expect(iface.mac_address).to eq(Ifconf::MacAddress.parse("88:66:5a:12:34:56")) }
       it { expect(iface.ipv6_configs.size).to eq(1) }
       it { expect(iface.ipv6_configs[0].scope).to eq(:link) }
-      it { expect(iface.statistics).to eq(Ifconfig::InterfaceStatistics.zero) }
+      it { expect(iface.statistics).to eq(Ifconf::InterfaceStatistics.zero) }
     end
 
     describe "lo0" do
@@ -220,7 +220,7 @@ RSpec.describe "Ifconfig.parse integration" do
       it { expect(iface.ipv4_address).to eq(Network::IP.new("127.0.0.1")) }
       it { expect(iface.ipv4_config.prefix_length).to eq(8) }
       it { expect(iface.ipv6_configs.size).to eq(2) }
-      it { expect(iface.statistics).to eq(Ifconfig::InterfaceStatistics.zero) }
+      it { expect(iface.statistics).to eq(Ifconf::InterfaceStatistics.zero) }
     end
 
     describe "ap1 (mtu 0, inactive)" do
@@ -229,15 +229,15 @@ RSpec.describe "Ifconfig.parse integration" do
       it { expect(iface.mtu).to eq(0) }
       it { expect(iface).not_to be_up }
       it { expect(iface.encapsulation).to eq(:ethernet) }
-      it { expect(iface.mac_address).to eq(Ifconfig::MacAddress.parse("88:66:5a:12:34:57")) }
+      it { expect(iface.mac_address).to eq(Ifconf::MacAddress.parse("88:66:5a:12:34:57")) }
       it { expect(iface.ipv4_config).not_to be_present }
       it { expect(iface.ipv6_configs).to be_empty }
-      it { expect(iface.statistics).to eq(Ifconfig::InterfaceStatistics.zero) }
+      it { expect(iface.statistics).to eq(Ifconf::InterfaceStatistics.zero) }
     end
   end
 
   describe "pipeline 10 — empty input" do
-    let(:snapshot) { Ifconfig.parse("") }
+    let(:snapshot) { Ifconf.parse("") }
 
     it "has 0 interfaces and 0 errors" do
       expect(snapshot.count).to eq(0)
