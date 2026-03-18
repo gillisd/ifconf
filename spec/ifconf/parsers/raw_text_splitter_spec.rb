@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::Parsers::RawTextSplitter do
   describe ".split" do
     context "with full_output" do
@@ -9,9 +7,15 @@ RSpec.describe Ifconf::Parsers::RawTextSplitter do
         expect(blocks.length).to eq(3)
       end
 
-      it "block 0 starts at line 0 with eth0 header" do
+      it "block 0 starts at line 0" do
         expect(blocks[0].start_line).to eq(0)
+      end
+
+      it "block 0 has eth0 header" do
         expect(blocks[0].header_line).to start_with("eth0: flags=4163")
+      end
+
+      it "block 0 has 9 lines" do
         expect(blocks[0].lines.length).to eq(9)
       end
 
@@ -34,8 +38,10 @@ RSpec.describe Ifconf::Parsers::RawTextSplitter do
     end
 
     context "with empty string" do
+      let(:empty_input) { "" }
+
       it "produces 0 blocks" do
-        expect(described_class.split("")).to be_empty
+        expect(described_class.split(empty_input)).to be_empty
       end
     end
 
@@ -98,11 +104,17 @@ RSpec.describe Ifconf::Parsers::RawTextSplitter do
       expect(block0.find_line(/nonexistent/)).to be_nil
     end
 
-    it "#find_lines matches inet6 lines" do
-      lines = block0.find_lines(/inet6/)
-      expect(lines.length).to eq(2)
-      expect(lines[0]).to include("fe80::a00:27ff:fe4e:66a1")
-      expect(lines[1]).to include("2001:db8::1")
+    describe "#find_lines" do
+      let(:inet6_lines) { block0.find_lines(/inet6/) }
+
+      it "matches 2 inet6 lines" do
+        expect(inet6_lines.length).to eq(2)
+      end
+
+      it "includes link-local and global addresses" do
+        expect(inet6_lines[0]).to include("fe80::a00:27ff:fe4e:66a1")
+        expect(inet6_lines[1]).to include("2001:db8::1")
+      end
     end
   end
 end

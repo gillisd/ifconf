@@ -1,18 +1,10 @@
-# frozen_string_literal: true
-
 require "ronin/support/network/ip"
 require "ronin/support/network/ip_range/cidr"
 
 module Ifconf
+  # Holds an interface's IPv6 address, prefix length, and scope (global, link, or host).
   class Ipv6Config
     attr_reader :address, :prefix_length, :scope
-
-    def initialize(address, prefix_length, scope)
-      @address = address
-      @prefix_length = prefix_length
-      @scope = scope
-      freeze
-    end
 
     def self.build(addr:, prefix:, scope: nil)
       address = Network::IP.new(addr)
@@ -28,6 +20,13 @@ module Ifconf
       else
         :global
       end
+    end
+
+    def initialize(address, prefix_length, scope)
+      @address = address
+      @prefix_length = prefix_length
+      @scope = scope
+      freeze
     end
 
     def global?     = @scope == :global
@@ -47,7 +46,7 @@ module Ifconf
         @scope == other.scope
     end
 
-    alias_method :eql?, :==
+    alias eql? ==
 
     def hash = [@address, @prefix_length, @scope].hash
   end

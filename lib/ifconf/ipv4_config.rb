@@ -1,24 +1,23 @@
-# frozen_string_literal: true
-
 require "ronin/support/network/ip"
 require "ronin/support/network/ip_range/cidr"
 
 module Ifconf
+  # Holds an interface's IPv4 address, prefix length, broadcast, and subnet math via CIDR.
   class Ipv4Config
     attr_reader :address, :broadcast
-
-    def initialize(address, broadcast, cidr)
-      @address = address
-      @broadcast = broadcast
-      @cidr = cidr
-      freeze
-    end
 
     def self.build(addr:, prefix:, bcast: nil)
       address = Network::IP.new(addr)
       broadcast = bcast ? Network::IP.new(bcast) : nil
       cidr = Network::IPRange::CIDR.new("#{address}/#{prefix}")
       new(address, broadcast, cidr)
+    end
+
+    def initialize(address, broadcast, cidr)
+      @address = address
+      @broadcast = broadcast
+      @cidr = cidr
+      freeze
     end
 
     def prefix_length     = @cidr.prefix
@@ -37,7 +36,7 @@ module Ifconf
         @broadcast == other.broadcast
     end
 
-    alias_method :eql?, :==
+    alias eql? ==
 
     def hash = [@address, prefix_length, @broadcast].hash
   end

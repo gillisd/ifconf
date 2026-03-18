@@ -1,16 +1,16 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::ParseError do
+  let(:bogus_raw) { "???bogus: not_a_real_interface\n        this line has no recognizable fields" }
+  let(:header_reason) { "no flags= pattern found in header line" }
+
   describe ".build" do
-    it "stores all fields" do
-      err = described_class.build(
-        raw: "???bogus: not_a_real_interface\n        this line has no recognizable fields",
-        reason: "no flags= pattern found in header line",
-        line: 0,
-        severity: :error
-      )
+    let(:err) { described_class.build(raw: bogus_raw, reason: header_reason, line: 0, severity: :error) }
+
+    it "stores raw_fragment and reason" do
       expect(err.raw_fragment).to start_with("???bogus:")
-      expect(err.reason).to eq("no flags= pattern found in header line")
+      expect(err.reason).to eq(header_reason)
+    end
+
+    it "stores line_number and severity" do
       expect(err.line_number).to eq(0)
       expect(err.severity).to eq(:error)
     end
@@ -36,14 +36,16 @@ RSpec.describe Ifconf::ParseError do
   end
 
   describe "#message" do
-    it "formats line 42" do
-      err = described_class.build(raw: "x", reason: "no flags= pattern found in header line", line: 42)
-      expect(err.message).to eq("line 42: no flags= pattern found in header line")
+    let(:parse_line) { 42 }
+
+    it "formats with line number" do
+      err = described_class.build(raw: "x", reason: header_reason, line: parse_line)
+      expect(err.message).to eq("line #{parse_line}: #{header_reason}")
     end
 
     it "formats line 0" do
-      err = described_class.build(raw: "x", reason: "no flags= pattern found in header line", line: 0)
-      expect(err.message).to eq("line 0: no flags= pattern found in header line")
+      err = described_class.build(raw: "x", reason: header_reason, line: 0)
+      expect(err.message).to eq("line 0: #{header_reason}")
     end
   end
 

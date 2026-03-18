@@ -1,0 +1,13 @@
+#!/usr/bin/env ruby
+require "command_kit/command"
+require "command_kit/commands"
+require "command_kit/colors"
+require "pathname"
+require "debug"
+
+require_relative "templateable"
+require_relative "rubocop_command"
+require_relative "generate_command"
+require_relative "root_command"
+
+Root.start

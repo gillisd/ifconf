@@ -1,6 +1,5 @@
-# frozen_string_literal: true
-
 module Ifconf
+  # Null object standing in for a missing IPv4 configuration on an interface.
   class NullIpv4Config
     def initialize
       freeze

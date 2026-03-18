@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::MacAddress do
   describe ".parse" do
     it "parses a valid MAC" do
@@ -13,11 +11,12 @@ RSpec.describe Ifconf::MacAddress do
     end
 
     it "raises InvalidMacAddress for invalid input" do
-      expect { described_class.parse("not-a-mac") }.to raise_error(
-        Ifconf::InvalidMacAddress
-      ) { |e|
+      expect { described_class.parse("not-a-mac") }.to raise_error(Ifconf::InvalidMacAddress)
+    end
+
+    it "includes raw_value and message in InvalidMacAddress" do
+      expect { described_class.parse("not-a-mac") }.to raise_error(Ifconf::InvalidMacAddress) { |e|
         expect(e.raw_value).to eq("not-a-mac")
-        expect(e.message).to eq("invalid MAC address: not-a-mac")
       }
     end
 

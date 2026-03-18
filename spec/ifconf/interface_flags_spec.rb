@@ -1,12 +1,16 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::InterfaceFlags do
   describe ".parse" do
-    it "parses eth0 flags" do
-      flags = described_class.parse(4163, %w[UP BROADCAST RUNNING MULTICAST], 1500)
-      expect(flags.flags).to eq(Set[:up, :broadcast, :running, :multicast])
-      expect(flags.raw_value).to eq(4163)
-      expect(flags.mtu).to eq(1500)
+    context "with eth0 flags" do
+      let(:flags) { described_class.parse(4163, %w[UP BROADCAST RUNNING MULTICAST], 1500) }
+
+      it "parses flag set and raw_value" do
+        expect(flags.flags).to eq(Set[:up, :broadcast, :running, :multicast])
+        expect(flags.raw_value).to eq(4163)
+      end
+
+      it "parses mtu" do
+        expect(flags.mtu).to eq(1500)
+      end
     end
 
     it "parses lo flags" do
@@ -54,15 +58,15 @@ RSpec.describe Ifconf::InterfaceFlags do
     it { expect(flags).not_to be_operational }
   end
 
-  describe "#has_flag?" do
+  describe "#flag?" do
     let(:flags) { described_class.parse(4163, %w[UP BROADCAST RUNNING MULTICAST], 1500) }
 
     it "returns true for present flag" do
-      expect(flags.has_flag?(:up)).to be true
+      expect(flags.flag?(:up)).to be true
     end
 
     it "returns false for absent flag" do
-      expect(flags.has_flag?(:promisc)).to be false
+      expect(flags.flag?(:promisc)).to be false
     end
   end
 

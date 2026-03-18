@@ -1,8 +1,7 @@
-# frozen_string_literal: true
-
 module Ifconf
+  # Link layer for Point-to-Point Protocol interfaces.
   class PppLinkLayer < LinkLayer
-    def initialize(hardware_addr: nil, tx_queue_len: nil)
+    def initialize(tx_queue_len: nil, **)
       super(encapsulation: :ppp, hardware_addr: nil, tx_queue_len: tx_queue_len)
     end
   end

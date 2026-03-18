@@ -1,15 +1,16 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::Ipv4Config do
-  let(:ip_42) { Network::IP.new("192.168.1.42") }
+  let(:ip_host) { Network::IP.new("192.168.1.42") }
   let(:ip_bcast) { Network::IP.new("192.168.1.255") }
   let(:config) { described_class.build(addr: "192.168.1.42", prefix: 24, bcast: "192.168.1.255") }
 
   describe ".build" do
-    it "stores address, prefix, and broadcast" do
+    it "stores address and prefix" do
       expect(config).to have_attributes(prefix_length: 24)
       expect(config).to be_present
-      expect(config.address).to be_a(Network::IP).and eq(ip_42)
+    end
+
+    it "stores address as Network::IP" do
+      expect(config.address).to be_a(Network::IP).and eq(ip_host)
       expect(config.broadcast).to be_a(Network::IP).and eq(ip_bcast)
     end
 
