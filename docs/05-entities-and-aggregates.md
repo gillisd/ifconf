@@ -64,7 +64,7 @@
 ┌─────────────────────────────────────────────────────────────────┐
 │ Snapshot (Result Object)                                        │
 │                                                                 │
-│ Returned by Ifconfig.parse(). Holds the parsed            │
+│ Returned by Ifconf.parse(). Holds the parsed            │
 │ interfaces and any non-fatal errors encountered during parsing. │
 │                                                                 │
 │ ATTRIBUTES                                                      │

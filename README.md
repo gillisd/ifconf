@@ -1,4 +1,4 @@
-# ifconfig Parser — Domain Model Design
+# Ifconf — Domain Model Design
 
 A domain-model specification for parsing `ifconfig` output using
 `ronin-support` as the infrastructure layer for IP/CIDR/MAC primitives.
@@ -12,7 +12,7 @@ prior to implementation.
 
 ```ruby
 raw = `ifconfig -a`
-snapshot = Ifconfig.parse(raw)
+snapshot = Ifconf.parse(raw)
 
 snapshot.find_by_name("eth0")       # => NetworkInterface | nil
 snapshot.operational                 # => Array<NetworkInterface>
@@ -51,7 +51,7 @@ diagrams/
 
 ```
 ┌─────────────────────────────────────────────┐
-│  Ifconfig (Public API)                │
+│  Ifconf (Public API)                  │
 │  .parse(raw_text) → Snapshot                │
 ├─────────────────────────────────────────────┤
 │  Domain Model                               │
