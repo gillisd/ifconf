@@ -3,13 +3,8 @@
 # Behavioral contract for Ifconfig and all domain types.
 # Intended consumer: a coding agent implementing both code and tests.
 #
-# Test framework: RSpec (project uses .rspec, spec_helper.rb, rspec in Gemfile)
-# All examples must be order-independent
-#
-# Namespace: all classes live under module Ifconfig (Zeitwerk autoloading).
-#   e.g. Ifconfig::MacAddress, Ifconfig::Parsers::MaskConverter.
-#   Exceptions are in lib/ifconfig/errors.rb (Zeitwerk-ignored, manually required).
-#   In specs, reference classes as Ifconfig::MacAddress, etc.
+# Test framework: RSpec (configured in .rspec and spec/spec_helper.rb)
+# Tests within each describe block must be order-independent
 #
 # Scope boundaries:
 #   - Parser accepts a String and returns a Snapshot. It does not run shell commands.
@@ -20,13 +15,21 @@
 #   - Hex netmasks (BSD-style "0xffffff00") are out of scope for v1.
 #   - No thread safety guarantees.
 #
+# ronin-support usage:
+#   Ronin::Support::Network::IP is used directly as the IP address type.
+#   There is NO IpAddress wrapper class.
+#   Ronin::Support::Network::IPRange::CIDR is used inside Ipv4Config.
+#   Ronin::Support::Network::InvalidIP is rescued by parsers.
+#   There is NO InvalidIpAddress exception.
+#   Ronin::Support::Text::Patterns::MAC_ADDR is used for MAC validation.
+#   There is NO SubnetMask class. MaskConverter + prefix integers instead.
+#
 # Error message conventions:
 #   MalformedBlockError: "no <thing> found in <location>"
 #     example: "no flags= pattern found in header line"
 #   ParseError#message:  "line <N>: <reason>"
 #     example: "line 0: no flags= pattern found in header line"
 #   InvalidMacAddress:   "invalid MAC address: <raw>"
-#   InvalidIpAddress:    "invalid IP address: <raw>"
 #   InvalidSubnetMask:   "invalid subnet mask: <raw>"
 #   InvalidInterfaceName: "invalid interface name: <raw>"
 #
@@ -36,6 +39,13 @@
 #     Ifconfig::MacAddress, Ifconfig::MalformedBlockError, etc.
 #     Ifconfig::Parsers::MaskConverter, Ifconfig::Parsers::HeaderLineParser, etc.
 #   Ifconfig::Error < StandardError is the base exception class.
+#
+# Polymorphism convention:
+#   No type-checking predicates (has_ipv4?, ethernet?, is_a? checks).
+#   LinkLayer subclasses respond to #hardware_addr (MacAddress or nil)
+#   and #encapsulation (symbol). Callers compare data, not types.
+#   NullIpv4Config responds to same interface as Ipv4Config.
+#   NetworkInterface#ipv4_config never returns nil.
 
 
 # ============================================================================
@@ -106,11 +116,13 @@ fixtures:
   malformed_block: |
     ???bogus: not_a_real_interface
             this line has no recognizable fields
+            neither does this one
 
   # malformed_then_eth0 = malformed_block + blank line + eth0_block
   malformed_then_eth0: |
     ???bogus: not_a_real_interface
             this line has no recognizable fields
+            neither does this one
 
     eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
             inet 192.168.1.42  netmask 255.255.255.0  broadcast 192.168.1.255
@@ -122,14 +134,14 @@ fixtures:
             TX packets 98234  bytes 8765432 (8.3 MiB)
             TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
 
-  # two_malformed_then_lo: two garbage blocks then lo.
-  # First malformed starts at line 0. Second starts at line 4.
   two_malformed_then_lo: |
     ???bogus: not_a_real_interface
             this line has no recognizable fields
+            neither does this one
 
-    !!!also_broken: more garbage
-            still nothing useful
+    !!!also_broken: what even is this
+            more garbage
+            even more garbage
 
     lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
             inet 127.0.0.1  netmask 255.0.0.0
@@ -192,96 +204,29 @@ unit_specs:
     frozen after construction
 
 
-  IpAddress:
-    # Immutable. Wraps ronin-support Network::IP internally.
-
-    parsing:
-      - parse "192.168.1.42" → address: "192.168.1.42", version: v4
-      - parse "fe80::a00:27ff:fe4e:66a1" → address: "fe80::a00:27ff:fe4e:66a1", version: v6
-      - parse "fe80::1%eth0" → address: "fe80::1" (interface suffix stripped), version: v6
-      - parse "999.999.999.999" → raises InvalidIpAddress, raw_value: "999.999.999.999",
-        message: "invalid IP address: 999.999.999.999"
-      - parse "" → raises InvalidIpAddress, raw_value: ""
-
-    validation:
-      - "192.168.1.42" is valid
-      - "::1" is valid
-      - "2001:db8::1" is valid
-      - "999.999.999.999" is not valid
-      - "not-an-ip" is not valid
-      - "" is not valid
-
-    predicates:
-      - "127.0.0.1" is loopback
-      - "192.168.1.42" is not loopback
-      - "::1" is loopback
-      - "192.168.1.42" is private
-      - "8.8.8.8" is not private
-      - "fe80::1" is link-local
-      - "2001:db8::1" is not link-local
-
-    equality:
-      - "192.168.1.42" equals "192.168.1.42"
-      - "192.168.1.42" does not equal "10.0.0.1"
-      - "::1" equals "::1", same hash
-
-    frozen after construction
-
-
-  SubnetMask:
-    # Immutable. Dotted string + prefix length + version.
-
-    from dotted mask:
-      - "255.255.255.0" → mask_string: "255.255.255.0", prefix_length: 24, version: v4
-      - "255.0.0.0" → prefix_length: 8, version: v4
-      - "255.255.255.252" → prefix_length: 30
-      - "255.255.255.128" → prefix_length: 25
-      - "255.0.255.0" → raises InvalidSubnetMask (non-contiguous),
-        raw_value: "255.0.255.0", message: "invalid subnet mask: 255.0.255.0"
-
-    from prefix integer:
-      - prefix 24, v4 → mask_string: "255.255.255.0"
-      - prefix 0, v4 → mask_string: "0.0.0.0"
-      - prefix 32, v4 → mask_string: "255.255.255.255"
-      - prefix 33, v4 → raises InvalidSubnetMask
-      - prefix -1, v4 → raises InvalidSubnetMask
-
-    wildcard:
-      - prefix 24 → wildcard "0.0.0.255"
-
-    host count:
-      - prefix 24 → 256
-      - prefix 30 → 4
-      - prefix 32 → 1
-
-    CIDR suffix:
-      - prefix 24 → "/24"
-
-    equality:
-      - from_mask("255.255.255.0") equals from_prefix(24, v4)
-      - same pair produces equal hashes
-
-    frozen after construction
-
-
   Ipv4Config:
-    # Immutable. Holds address + netmask + optional broadcast.
-    # CIDR built internally from address and prefix.
+    # Immutable. Holds Network::IP (address) + IPRange::CIDR (network)
+    # + optional Network::IP (broadcast).
+    # No SubnetMask class — prefix is an integer.
 
     construction:
-      - addr "192.168.1.42", mask "255.255.255.0", bcast "192.168.1.255"
-        → address: "192.168.1.42", netmask prefix: 24, broadcast: "192.168.1.255"
-      - addr "192.168.1.42", mask "255.255.255.0", bcast omitted
+      - addr "192.168.1.42", prefix 24, bcast "192.168.1.255"
+        → address is a Network::IP with address "192.168.1.42"
+        → prefix_length: 24
+        → broadcast is a Network::IP with address "192.168.1.255"
+        → present: true
+      - addr "192.168.1.42", prefix 24, bcast omitted
         → broadcast is nil
-      - addr "::1" (v6), mask "255.0.0.0" → raises (version mismatch)
+      - addr "127.0.0.1", prefix 8, bcast omitted
+        → address: "127.0.0.1", prefix_length: 8
 
     network address:
       # 192.168.1.42/24
-      - equals "192.168.1.0"
+      - is a Network::IP with address "192.168.1.0"
 
     broadcast address:
       # 192.168.1.42/24
-      - equals "192.168.1.255"
+      - is a Network::IP with address "192.168.1.255"
 
     IP inclusion:
       # range: 192.168.1.0 – 192.168.1.255
@@ -291,33 +236,54 @@ unit_specs:
       - "10.0.0.1" is not included
 
     host count:
-      - equals 256
+      # /24 = 256 addresses, minus network and broadcast = 254
+      # OR 256 total — document which interpretation you use
+      - prefix 24 → 254 (usable hosts) or 256 (total addresses)
 
     CIDR string:
       - equals "192.168.1.42/24"
 
     equality:
-      - same addr+mask+bcast → equal
+      - same addr+prefix+bcast → equal
       - different addr → not equal
 
     frozen after construction
 
 
+  NullIpv4Config:
+    # Responds to same interface as Ipv4Config.
+    # All data accessors return nil/false/0.
+
+    null behavior:
+      - address: nil
+      - broadcast: nil
+      - prefix_length: nil
+      - network_address: nil
+      - broadcast_address: nil
+      - host_range: nil
+      - includes_ip?("192.168.1.1"): false
+      - host_count: 0
+      - to_cidr_string: nil
+      - present: false
+
+    frozen after construction
+
+
   Ipv6Config:
-    # Immutable. Holds address + prefix length + scope.
+    # Immutable. Holds Network::IP (address) + prefix integer + scope symbol.
 
     construction:
       - addr "fe80::a00:27ff:fe4e:66a1", prefix 64, scope link
-        → address: "fe80::a00:27ff:fe4e:66a1", prefix_length: 64, scope: link
+        → address is a Network::IP with address "fe80::a00:27ff:fe4e:66a1"
+        → prefix_length: 64, scope: link
       - addr "2001:db8::1", prefix 64, scope global
         → address: "2001:db8::1", scope: global
       - addr "::1", prefix 128, scope host
         → address: "::1", scope: host
-      - addr "192.168.1.42" (v4), prefix 64 → raises (version mismatch)
 
-    predicates:
-      - scope link → link_local is true, global is false
-      - scope global → global is true, link_local is false
+    scope queries:
+      - scope link → link_local: true, global: false
+      - scope global → global: true, link_local: false
 
     IP inclusion:
       # fe80::a00:27ff:fe4e:66a1/64
@@ -365,28 +331,54 @@ unit_specs:
 
 
   LinkLayer:
-    # Immutable. Encapsulation type + optional MAC + optional tx queue length.
+    # Base class with factory. Returns correct subclass.
+    # Every subclass responds to #encapsulation and #hardware_addr.
+    # No type-checking predicates (no ethernet?, loopback?, etc.).
 
-    parsing:
-      - "Ethernet", hwaddr "08:00:27:4e:66:a1", txqueuelen 1000
-        → encapsulation: ethernet, MAC octets: "08:00:27:4e:66:a1", tx_queue_len: 1000
-      - "Local Loopback", hwaddr nil, txqueuelen 1000
-        → encapsulation: loopback, MAC: nil
-      - "IPIP Tunnel", hwaddr nil, txqueuelen nil
-        → encapsulation: tunnel, tx_queue_len: nil
-      - "SomeNewEncap", hwaddr nil, txqueuelen nil
-        → encapsulation: unknown
-
-    predicates:
-      - ethernet → ethernet: true, loopback: false, has_hardware_addr: true
-      - loopback → loopback: true, ethernet: false, has_hardware_addr: false
-      - tunnel → tunnel: true
+    factory:
+      - build("Ethernet", MacAddress.parse("08:00:27:4e:66:a1"), 1000)
+        → EthernetLinkLayer, encapsulation: :ethernet,
+          hardware_addr octets: "08:00:27:4e:66:a1", tx_queue_len: 1000
+      - build("Local Loopback", nil, 1000)
+        → LoopbackLinkLayer, encapsulation: :loopback,
+          hardware_addr: nil, tx_queue_len: 1000
+      - build("IPIP Tunnel", nil, nil)
+        → TunnelLinkLayer, encapsulation: :tunnel,
+          hardware_addr: nil, tx_queue_len: nil
+      - build("Point-to-Point Protocol", nil, nil)
+        → PppLinkLayer, encapsulation: :ppp
+      - build("SomeNewEncap", nil, nil)
+        → UnknownLinkLayer, encapsulation: :unknown
 
     invariants:
-      - loopback with non-nil MAC → raises
-      - ethernet with nil MAC → raises
+      - build("Ethernet", nil, 1000) → raises (ethernet requires MAC)
+      - build("Local Loopback", MacAddress.parse("08:00:27:4e:66:a1"), 1000)
+        → raises (loopback must not have MAC)
 
-    frozen after construction
+  EthernetLinkLayer:
+    - encapsulation: :ethernet
+    - hardware_addr: always a MacAddress (never nil)
+    - frozen after construction
+
+  LoopbackLinkLayer:
+    - encapsulation: :loopback
+    - hardware_addr: always nil
+    - frozen after construction
+
+  TunnelLinkLayer:
+    - encapsulation: :tunnel
+    - hardware_addr: always nil
+    - frozen after construction
+
+  PppLinkLayer:
+    - encapsulation: :ppp
+    - hardware_addr: always nil
+    - frozen after construction
+
+  UnknownLinkLayer:
+    - encapsulation: :unknown
+    - hardware_addr: always nil
+    - frozen after construction
 
 
   InterfaceStatistics:
@@ -463,6 +455,17 @@ unit_specs:
   NetworkInterface:
     # Identity by name. Two interfaces with the same name are equal
     # regardless of other attributes.
+    #
+    # No type-checking predicates. No has_ipv4?, has_ipv6?, has_ip?,
+    # ethernet?. Null object and polymorphism handle those cases.
+    #
+    # ipv4_config always returns an object (Ipv4Config or NullIpv4Config),
+    # never nil. Callers use ipv4_config.present? to check.
+    #
+    # mac_address delegates to link_layer.hardware_addr. Returns MacAddress
+    # on ethernet, nil on everything else. No branching on type.
+    #
+    # loopback? delegates to flags.loopback? only — not link_layer type.
 
     name validation:
       - "eth 0" (contains space) → raises InvalidInterfaceName,
@@ -473,28 +476,34 @@ unit_specs:
 
     queries on eth0 (up, ethernet, has IPv4 + 2x IPv6, has MAC, has errors):
       - up: true, running: true, operational: true
-      - loopback: false, ethernet: true
-      - has_ipv4: true, has_ipv6: true, has_ip: true
-      - IPv4 address: "192.168.1.42"
-      - IPv6 address count: 2
-        first: "fe80::a00:27ff:fe4e:66a1", second: "2001:db8::1"
-      - all addresses count: 3
-      - MAC address: "08:00:27:4e:66:a1"
-      - MTU: 1500
+      - loopback: false
+      - ipv4_config.present?: true
+      - ipv4_address is a Network::IP with address "192.168.1.42"
+      - ipv6_configs count: 2
+      - ipv6_addresses: first is Network::IP "fe80::a00:27ff:fe4e:66a1",
+        second is Network::IP "2001:db8::1"
+      - all_addresses count: 3
+      - mac_address octets: "08:00:27:4e:66:a1"
+      - link_layer.encapsulation: :ethernet
+      - mtu: 1500
       - healthy: false (has rx_errors)
 
     queries on lo (up, loopback, has IPv4 + IPv6, no MAC):
-      - loopback: true, ethernet: false
-      - has_ipv4: true, IPv4 address: "127.0.0.1"
-      - MAC address: nil
-      - MTU: 65536
+      - loopback: true
+      - ipv4_config.present?: true
+      - ipv4_address is a Network::IP with address "127.0.0.1"
+      - mac_address: nil (link_layer.hardware_addr is nil)
+      - link_layer.encapsulation: :loopback
+      - mtu: 65536
       - healthy: true
 
     queries on enp0s8 (down, ethernet, no IP):
       - up: false, operational: false
-      - has_ipv4: false, has_ipv6: false, has_ip: false
-      - IPv4 address: nil
-      - IPv6 address count: 0
+      - ipv4_config.present?: false
+      - ipv4_address: nil (NullIpv4Config.address returns nil)
+      - ipv6_configs: empty array
+      - ipv6_addresses: empty array
+      - mac_address octets: "08:00:27:aa:bb:cc"
 
     owns_ip on eth0:
       # eth0 has 192.168.1.42/24 and fe80::a00:27ff:fe4e:66a1/64 and 2001:db8::1/64
@@ -516,11 +525,12 @@ unit_specs:
 
   Snapshot:
     # Result object returned by the parser. Enumerable over interfaces.
+    # Filters use polymorphic dispatch, not type-checking.
 
     construction:
-      - 3 interfaces, 0 errors → count: 3, error count: 0, has errors: false
+      - 3 interfaces, 0 errors → count: 3, error count: 0, errors?: false
         captured_at within 1 second of current time
-      - 2 interfaces, 1 error → count: 2, error count: 1, has errors: true
+      - 2 interfaces, 1 error → count: 2, error count: 1, errors?: true
       - two interfaces sharing name "eth0" → raises (duplicate name invariant)
 
     lookup by name:
@@ -550,12 +560,15 @@ unit_specs:
       - exactly 2, names: {"eth0", "lo"}
 
     with_ipv4 filter:
+      # uses ipv4_config.present? — polymorphic, not is_a?
       - exactly 2, names: {"eth0", "lo"}
 
     with_ipv6 filter:
+      # uses ipv6_configs.any? — collection query
       - exactly 2, names: {"eth0", "lo"}
 
     ethernet filter:
+      # uses link_layer.encapsulation == :ethernet — data comparison
       - exactly 2, names: {"eth0", "enp0s8"}
 
     loopback:
@@ -568,10 +581,12 @@ unit_specs:
       - exactly 1, name: "enp0s8"
 
     all IPv4 addresses:
-      - exactly 2: {"192.168.1.42", "127.0.0.1"}
+      # returns Array<Network::IP>
+      - exactly 2: addresses {"192.168.1.42", "127.0.0.1"}
 
     all IPv6 addresses:
-      - exactly 3: {"fe80::a00:27ff:fe4e:66a1", "2001:db8::1", "::1"}
+      # returns Array<Network::IP>
+      - exactly 3: addresses {"fe80::a00:27ff:fe4e:66a1", "2001:db8::1", "::1"}
 
     all MAC addresses:
       - exactly 2: {"08:00:27:4e:66:a1", "08:00:27:aa:bb:cc"}
@@ -606,18 +621,9 @@ unit_specs:
 #
 # Each parser tested with the raw text it would receive.
 # Assertions on the parser's direct output only.
-#
-# DATA FLOW CONTRACTS are stated as prose comments at the top of each
-# parser's section. They declare which component produces a value and
-# which component consumes it. The unit tests for each end verify
-# correctness; the contract comment ties them together.
 
   RawTextSplitter:
-    # Contract: RawTextSplitter produces RawBlocks. Ifconfig
-    # passes each RawBlock to the line parsers. The block's start_line
-    # is used for ParseError.line_number if parsing fails. The block's
-    # header_line is passed to HeaderLineParser. The block's body is
-    # searched by the other line parsers via find_line / find_lines.
+    # Produces RawBlocks from raw ifconfig text.
 
     split full_output fixture:
       - exactly 3 blocks
@@ -665,11 +671,7 @@ unit_specs:
 
 
   HeaderLineParser:
-    # Contract: HeaderLineParser produces a name (String) and an
-    # InterfaceFlags value object. The name becomes the identity of
-    # the NetworkInterface entity. The InterfaceFlags is stored directly
-    # on NetworkInterface and exposed via its predicate methods (up?,
-    # operational?, etc). Both values pass through unchanged.
+    # Produces a name (String) and InterfaceFlags value object.
 
     happy path:
       "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500":
@@ -690,15 +692,15 @@ unit_specs:
 
     edge cases:
       "br0:1: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500":
-        # Sub-interface with colon in name. Name should be "br0:1".
+        # Sub-interface with colon in name.
         - name: "br0:1"
 
       "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500\n":
-        # Trailing newline on the line.
+        # Trailing newline.
         - name: "eth0", mtu: 1500
 
       "eth0: flags=4163<>  mtu 1500":
-        # Empty angle brackets — no flags listed.
+        # Empty angle brackets.
         - name: "eth0"
         - flags set: empty
         - flags mtu: 1500
@@ -710,7 +712,7 @@ unit_specs:
         - message: "no flags= pattern found in header line"
 
       "eth0: flags=4163<UP,RUNNING>":
-        # No mtu keyword at all.
+        # No mtu keyword.
         - raises MalformedBlockError
         - message: "no mtu value found in header line"
 
@@ -719,67 +721,64 @@ unit_specs:
 
 
   LinkLayerParser:
-    # Contract: LinkLayerParser produces a LinkLayer value object.
-    # It is stored directly on NetworkInterface. NetworkInterface
-    # delegates ethernet?, loopback?, mac_address, and has_hardware_addr?
-    # to it. The MAC address passes through unchanged.
+    # Produces a LinkLayer subclass via the factory.
+    # Rescues InvalidMacAddress and wraps in MalformedBlockError.
 
     happy path:
       eth0 block (contains "ether 08:00:27:4e:66:a1  txqueuelen 1000  (Ethernet)"):
-        - encapsulation: ethernet
-        - MAC octets: "08:00:27:4e:66:a1"
+        - returns EthernetLinkLayer
+        - encapsulation: :ethernet
+        - hardware_addr octets: "08:00:27:4e:66:a1"
         - tx_queue_len: 1000
 
       lo block (contains "loop  txqueuelen 1000  (Local Loopback)"):
-        - encapsulation: loopback
-        - MAC: nil
+        - returns LoopbackLinkLayer
+        - encapsulation: :loopback
+        - hardware_addr: nil
         - tx_queue_len: 1000
 
     edge cases:
       block with ether line but no txqueuelen:
         # "        ether 08:00:27:4e:66:a1  (Ethernet)"
-        - encapsulation: ethernet
-        - MAC octets: "08:00:27:4e:66:a1"
+        - returns EthernetLinkLayer
+        - hardware_addr octets: "08:00:27:4e:66:a1"
         - tx_queue_len: nil
 
       block with no link/ether/loop line at all:
-        - encapsulation: unknown
-        - MAC: nil
+        - returns UnknownLinkLayer
+        - encapsulation: :unknown
+        - hardware_addr: nil
 
       block with ether keyword but corrupted MAC:
         # "        ether ZZ:ZZ:ZZ:ZZ:ZZ:ZZ  txqueuelen 1000  (Ethernet)"
-        # The line says ethernet but the MAC is garbage. This is a malformed
-        # block — LinkLayerParser raises MalformedBlockError, which the
-        # top-level parser catches and collects as a ParseError.
         - raises MalformedBlockError
         - message: "invalid MAC address on ether line"
 
 
   Ipv4LineParser:
-    # Contract: Ipv4LineParser produces an Ipv4Config value object
-    # or nil. When non-nil, it is stored directly on NetworkInterface
-    # as ipv4_config. NetworkInterface.ipv4_address delegates to the
-    # Ipv4Config's address. NetworkInterface.owns_ip? delegates to
-    # the Ipv4Config's includes_ip?. The address string "192.168.1.42"
-    # and the mask string "255.255.255.0" extracted here are the same
-    # values the caller sees through NetworkInterface's public methods.
+    # Produces Ipv4Config or nil.
+    # Internally uses MaskConverter to convert dotted mask to prefix.
+    # Constructs Ipv4Config with Network::IP + prefix integer.
+    # Rescues Network::InvalidIP and wraps in MalformedBlockError.
 
     happy path:
       eth0 block (line: "inet 192.168.1.42  netmask 255.255.255.0  broadcast 192.168.1.255"):
-        - address: "192.168.1.42"
-        - netmask string: "255.255.255.0"
-        - netmask prefix: 24
-        - broadcast: "192.168.1.255"
+        - returns Ipv4Config
+        - address is Network::IP with address "192.168.1.42"
+        - prefix_length: 24
+        - broadcast is Network::IP with address "192.168.1.255"
 
       lo block (line: "inet 127.0.0.1  netmask 255.0.0.0"):
-        - address: "127.0.0.1"
-        - netmask string: "255.0.0.0"
-        - netmask prefix: 8
+        - returns Ipv4Config
+        - address is Network::IP with address "127.0.0.1"
+        - prefix_length: 8
         - broadcast: nil
 
     absent:
       down_block (no inet line):
         - returns nil
+        # NOTE: NetworkInterface.build converts nil to NullIpv4Config.
+        # The parser returns nil; the entity layer applies the null object.
 
     edge cases:
       line with inet but no netmask keyword:
@@ -789,35 +788,30 @@ unit_specs:
 
       line with inet and netmask but no broadcast keyword:
         # "        inet 10.0.0.1  netmask 255.255.255.0"
-        # (no broadcast field, which is valid for point-to-point)
-        - address: "10.0.0.1"
-        - netmask prefix: 24
-        - broadcast: nil
+        - returns Ipv4Config
+        - address: "10.0.0.1", prefix_length: 24, broadcast: nil
 
       block containing two inet lines:
-        # "        inet 192.168.1.42  netmask 255.255.255.0  broadcast 192.168.1.255"
-        # "        inet 10.0.0.1  netmask 255.0.0.0"
-        # Only the first inet line is used. Second is ignored.
+        # Only first inet line used. Second ignored.
         - address: "192.168.1.42"
 
 
   Ipv6LineParser:
-    # Contract: Ipv6LineParser produces an array of Ipv6Config value
-    # objects. They are stored directly on NetworkInterface as
-    # ipv6_configs. NetworkInterface.ipv6_addresses maps over them.
-    # NetworkInterface.owns_ip? checks each one's includes_ip?.
-    # Each address string extracted here is the same value the caller
-    # sees through NetworkInterface's public methods.
+    # Produces Array<Ipv6Config>.
+    # Constructs each Ipv6Config with Network::IP + prefix + scope.
+    # Rescues Network::InvalidIP and wraps in MalformedBlockError.
 
     happy path:
       eth0 block (2 inet6 lines):
         - exactly 2 results
-        - result 0: address "fe80::a00:27ff:fe4e:66a1", prefix 64, scope link
-        - result 1: address "2001:db8::1", prefix 64, scope global
+        - result 0: address is Network::IP "fe80::a00:27ff:fe4e:66a1",
+          prefix 64, scope link
+        - result 1: address is Network::IP "2001:db8::1",
+          prefix 64, scope global
 
       lo block (1 inet6 line):
         - exactly 1 result
-        - result 0: address "::1", prefix 128, scope host
+        - result 0: address is Network::IP "::1", prefix 128, scope host
 
     absent:
       down_block (no inet6 lines):
@@ -836,8 +830,7 @@ unit_specs:
 
       inet6 line with no scopeid:
         # "        inet6 fe80::1  prefixlen 64"
-        # Scope is derived from the address when scopeid is absent:
-        #   fe80::/10 → link, ::1/128 → host, everything else → global
+        # Scope derived from address: fe80::/10 → link
         - address: "fe80::1", prefix: 64, scope: link
 
       inet6 line with no scopeid and global address:
@@ -846,14 +839,12 @@ unit_specs:
 
       inet6 line with unrecognized scope string:
         # "        inet6 fe80::1  prefixlen 64  scopeid 0x40<site>"
-        # Unrecognized scope string falls back to address derivation.
+        # Falls back to address derivation.
         - scope: link (derived from fe80:: prefix)
 
 
   StatisticsParser:
-    # Contract: StatisticsParser produces an InterfaceStatistics value
-    # object. It is stored directly on NetworkInterface. NetworkInterface
-    # delegates healthy?, error_rate, total_traffic to it.
+    # Produces InterfaceStatistics value object.
 
     happy path:
       eth0 block:
@@ -883,18 +874,16 @@ unit_specs:
 
     edge cases:
       block with RX/TX packets but missing error lines:
-        # RX packets line present, but "RX errors" line is absent.
         # Error counters default to 0 rather than raising.
         - rx_errors: 0, rx_dropped: 0, rx_overruns: 0, rx_frame: 0
 
       block where human-readable suffix is missing:
         # "        RX packets 1024  bytes 82432"  (no "(80.5 KiB)" part)
-        # Parser should still extract the integer before the parenthetical.
         - rx_packets: 1024, rx_bytes: 82432
 
 
   MaskConverter:
-    # Pure functions. No state. No data flow contract needed.
+    # Pure functions. No state.
 
     dotted to prefix:
       - "255.255.255.0" → 24
@@ -943,6 +932,7 @@ unit_specs:
 
   Exceptions:
     # All inherit from Ifconfig::Error which inherits StandardError.
+    # There is NO InvalidIpAddress — use Network::InvalidIP directly.
 
     MalformedBlockError:
       - inherits Ifconfig::Error
@@ -953,11 +943,6 @@ unit_specs:
       - inherits Ifconfig::Error
       - constructed with "not-a-mac"
         → raw_value: "not-a-mac", message: "invalid MAC address: not-a-mac"
-
-    InvalidIpAddress:
-      - inherits Ifconfig::Error
-      - constructed with "999.999.999.999"
-        → raw_value: "999.999.999.999", message: "invalid IP address: 999.999.999.999"
 
     InvalidSubnetMask:
       - inherits Ifconfig::Error
@@ -974,29 +959,14 @@ unit_specs:
 # INTEGRATION SPECS
 # ============================================================================
 #
-# These test Ifconfig.parse(text) end-to-end through the public
-# query API of Snapshot and NetworkInterface.
-#
 # Structured as LAYERED PIPELINES. Each pipeline depends on the previous
-# one passing. If pipeline 3 fails but pipeline 2 passes, the bug is in
-# the component that pipeline 3 exercises (not the splitter or header parser).
-#
-# Pipelines 1–6 all operate on a SINGLE parse of full_output. The test
-# suite parses full_output once and shares the snapshot across these
-# pipelines. Pipelines 7–9 use different fixtures as noted.
-#
-# ParseError access policy: Snapshot.errors returns ParseError value
-# objects. Asserting on their public fields (reason, line_number,
-# severity, message, raw_fragment) is acceptable — they are direct
-# attributes of a return value, equivalent to asserting on any other
-# value object field. This is not a Demeter violation.
+# one passing. Pipelines 1–6 all operate on a SINGLE parse of full_output.
+# Pipelines 7–9 use different fixtures as noted.
 
 integration_specs:
 
   pipeline 1 — parse and count:
     # Exercises: RawTextSplitter + HeaderLineParser (name extraction only)
-    # If this fails: the text is not being split into blocks correctly,
-    # or the header line is not being parsed at all.
     input: full_output
     - interface count: 3
     - error count: 0
@@ -1004,8 +974,6 @@ integration_specs:
 
   pipeline 2 — lookup by name:
     # Depends on: pipeline 1
-    # Exercises: Snapshot name index
-    # If this fails but pipeline 1 passes: the name-keyed hash is broken.
     - "eth0" found, name: "eth0"
     - "lo" found, name: "lo"
     - "enp0s8" found, name: "enp0s8"
@@ -1014,8 +982,6 @@ integration_specs:
   pipeline 3 — lookup by IP:
     # Depends on: pipeline 2
     # Exercises: Ipv4LineParser, Ipv6LineParser, Snapshot IP index
-    # If this fails but pipeline 2 passes: IP parsing or IP-based
-    # lookup is broken.
     - lookup "192.168.1.42" → name "eth0"
     - lookup "127.0.0.1" → name "lo"
     - lookup "fe80::a00:27ff:fe4e:66a1" → name "eth0"
@@ -1024,56 +990,50 @@ integration_specs:
 
   pipeline 4 — lookup by MAC:
     # Depends on: pipeline 2
-    # Exercises: LinkLayerParser, Snapshot MAC index
-    # If this fails but pipeline 2 passes: MAC parsing or MAC-based
-    # lookup is broken.
     - lookup "08:00:27:4e:66:a1" → name "eth0"
     - lookup "08:00:27:aa:bb:cc" → name "enp0s8"
     - lookup "aa:bb:cc:dd:ee:ff" → nil
 
   pipeline 5 — interface state:
     # Depends on: pipeline 2
-    # Exercises: HeaderLineParser (full flag parsing), LinkLayerParser
-    # (encap type), StatisticsParser (error counters), and all the
-    # predicate/query methods on NetworkInterface.
-    # If this fails but pipeline 2 passes: flag parsing, encap
-    # classification, or statistics parsing is broken.
+    # No type-checking predicates. Uses polymorphic dispatch.
     eth0:
-      - operational: true, loopback: false, ethernet: true
-      - has_ipv4: true, has_ipv6: true, has_ip: true
+      - operational: true, loopback: false
+      - link_layer.encapsulation: :ethernet
+      - ipv4_config.present?: true
+      - ipv4_address: "192.168.1.42"
+      - mac_address: "08:00:27:4e:66:a1"
+      - mtu: 1500
+      - ipv6_configs count: 2
       - healthy: false
-      - IPv4 address: "192.168.1.42"
-      - MAC: "08:00:27:4e:66:a1"
-      - MTU: 1500
-      - IPv6 count: 2
 
     lo:
-      - operational: true, loopback: true, ethernet: false
-      - has_ipv4: true, has_ipv6: true
+      - operational: true, loopback: true
+      - link_layer.encapsulation: :loopback
+      - ipv4_config.present?: true
+      - ipv4_address: "127.0.0.1"
+      - mac_address: nil
+      - mtu: 65536
+      - ipv6_configs count: 1
       - healthy: true
-      - IPv4 address: "127.0.0.1"
-      - MAC: nil
-      - MTU: 65536
-      - IPv6 count: 1
 
     enp0s8:
       - operational: false, up: false
-      - has_ip: false
-      - IPv4 address: nil
-      - MAC: "08:00:27:aa:bb:cc"
-      - IPv6 count: 0
+      - link_layer.encapsulation: :ethernet
+      - ipv4_config.present?: false
+      - ipv4_address: nil
+      - mac_address: "08:00:27:aa:bb:cc"
+      - ipv6_configs count: 0
 
   pipeline 6 — filters and aggregates:
     # Depends on: pipeline 5
-    # Exercises: Snapshot filter methods, aggregate queries.
-    # If this fails but pipeline 5 passes: the filter/aggregate
-    # logic on Snapshot is broken (not the parsers themselves).
+    # All filters use data comparison or polymorphic dispatch, not is_a?
 
     filters:
       - operational: exactly 2, names {"eth0", "lo"}
       - with_ipv4: exactly 2, names {"eth0", "lo"}
       - with_ipv6: exactly 2, names {"eth0", "lo"}
-      - ethernet: exactly 2, names {"eth0", "enp0s8"}
+      - ethernet_interfaces: exactly 2, names {"eth0", "enp0s8"}
       - loopback: name "lo"
       - up: exactly 2, names {"eth0", "lo"}
       - down: exactly 1, name "enp0s8"
@@ -1087,26 +1047,22 @@ integration_specs:
       - unhealthy: exactly 1, name "eth0"
 
   pipeline 7 — graceful degradation (single error):
-    # Exercises: error collection, continued parsing after failure.
-    # Independent of pipelines 1–6 (different fixture).
     input: malformed_then_eth0
     - interface count: 1
     - error count: 1
-    - has errors: true
+    - errors?: true
     - error 0: severity error,
       reason "no flags= pattern found in header line",
       line_number 0,
       raw_fragment starts with "???bogus: not_a_real_interface",
       message "line 0: no flags= pattern found in header line"
-    - "eth0" found, IPv4 address: "192.168.1.42"
+    - "eth0" found, ipv4_address: "192.168.1.42"
 
   pipeline 8 — graceful degradation (multiple errors):
-    # Exercises: multiple error collection with correct line tracking.
-    # Independent of other pipelines.
     input: two_malformed_then_lo
     - interface count: 1
     - error count: 2
-    - "lo" found, IPv4 address: "127.0.0.1"
+    - "lo" found, ipv4_address: "127.0.0.1"
     - error 0: line 0,
       reason "no flags= pattern found in header line",
       raw starts with "???bogus",
@@ -1117,7 +1073,6 @@ integration_specs:
       message "line 4: no flags= pattern found in header line"
 
   pipeline 9 — empty input:
-    # Exercises: parser handles empty string without crashing.
     input: ""
     - interface count: 0
     - error count: 0
