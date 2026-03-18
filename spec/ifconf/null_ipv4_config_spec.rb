@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::NullIpv4Config do
   subject(:config) { described_class.new }
 

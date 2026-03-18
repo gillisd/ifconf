@@ -1,6 +1,5 @@
-# frozen_string_literal: true
-
 module Ifconf
+  # Immutable value object holding RX/TX packet, byte, and error counters for an interface.
   class InterfaceStatistics
     BYTE_UNITS = ["B", "KiB", "MiB", "GiB", "TiB"].freeze
 
@@ -8,29 +7,11 @@ module Ifconf
                 :tx_packets, :tx_bytes, :tx_errors, :tx_dropped, :tx_overruns, :tx_carrier,
                 :collisions
 
-    def initialize(rx_packets:, rx_bytes:, rx_errors:, rx_dropped:, rx_overruns:, rx_frame:,
-                   tx_packets:, tx_bytes:, tx_errors:, tx_dropped:, tx_overruns:, tx_carrier:,
-                   collisions:)
-      counters = [rx_packets, rx_bytes, rx_errors, rx_dropped, rx_overruns, rx_frame,
-                  tx_packets, tx_bytes, tx_errors, tx_dropped, tx_overruns, tx_carrier,
-                  collisions]
-      raise Ifconf::Error, "counters must be >= 0" if counters.any?(&:negative?)
-
-      @rx_packets = rx_packets
-      @rx_bytes = rx_bytes
-      @rx_errors = rx_errors
-      @rx_dropped = rx_dropped
-      @rx_overruns = rx_overruns
-      @rx_frame = rx_frame
-      @tx_packets = tx_packets
-      @tx_bytes = tx_bytes
-      @tx_errors = tx_errors
-      @tx_dropped = tx_dropped
-      @tx_overruns = tx_overruns
-      @tx_carrier = tx_carrier
-      @collisions = collisions
-      freeze
-    end
+    COUNTER_KEYS = [
+      :rx_packets, :rx_bytes, :rx_errors, :rx_dropped, :rx_overruns, :rx_frame,
+      :tx_packets, :tx_bytes, :tx_errors, :tx_dropped, :tx_overruns, :tx_carrier,
+      :collisions
+    ].freeze
 
     def self.build(rx: {}, tx: {}, collisions: 0)
       new(
@@ -46,12 +27,18 @@ module Ifconf
         tx_dropped: tx.fetch(:dropped, 0),
         tx_overruns: tx.fetch(:overruns, 0),
         tx_carrier: tx.fetch(:carrier, 0),
-        collisions: collisions
+        collisions: collisions,
       )
     end
 
     def self.zero
       build
+    end
+
+    def initialize(**counters)
+      validate_counters(counters)
+      assign_counters(counters)
+      freeze
     end
 
     def total_packets
@@ -110,13 +97,21 @@ module Ifconf
       other.is_a?(InterfaceStatistics) && to_h == other.to_h
     end
 
-    alias_method :eql?, :==
+    alias eql? ==
 
     def hash
       to_h.hash
     end
 
     private
+
+    def validate_counters(counters)
+      raise Ifconf::Error, "counters must be >= 0" if counters.values.any?(&:negative?)
+    end
+
+    def assign_counters(counters)
+      COUNTER_KEYS.each { |key| instance_variable_set(:"@#{key}", counters.fetch(key, 0)) }
+    end
 
     def humanize_bytes(bytes)
       return "0.0 B" if bytes.zero?
@@ -129,9 +124,8 @@ module Ifconf
 
         value /= 1024.0
       end
-      # Truncate to 1 decimal place (matching ifconfig output behavior)
       truncated = (value * 10).floor / 10.0
-      format("%.1f %s", truncated, unit)
+      format("%<value>.1f %<unit>s", value: truncated, unit: unit)
     end
   end
 end

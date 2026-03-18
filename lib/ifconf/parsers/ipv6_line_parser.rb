@@ -1,10 +1,9 @@
-# frozen_string_literal: true
-
 require "ronin/support/network/ip"
 require "ronin/support/network/exceptions"
 
 module Ifconf
   module Parsers
+    # Parses inet6 lines of an ifconfig block into an array of Ipv6Config objects.
     class Ipv6LineParser
       INET6_PATTERN = /\binet6\b/
       SCOPE_PATTERN = /scopeid\s+0x[0-9a-f]+<(\w+)>/i
@@ -33,10 +32,12 @@ module Ifconf
 
       def self.extract_prefix_length(line)
         match = line.match(PREFIXLEN_PATTERN)
-        raise MalformedBlockError.new(
-          "no prefixlen found in inet6 line",
-          raw_text: line
-        ) unless match
+        unless match
+          raise MalformedBlockError.new(
+            "no prefixlen found in inet6 line",
+            raw_text: line,
+          )
+        end
 
         match[1].to_i
       end

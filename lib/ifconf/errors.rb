@@ -1,8 +1,7 @@
-# frozen_string_literal: true
-
 module Ifconf
   class Error < StandardError; end
 
+  # Raised when a raw ifconfig text block cannot be parsed into a valid interface.
   class MalformedBlockError < Error
     attr_reader :raw_text, :line_number
 
@@ -13,6 +12,7 @@ module Ifconf
     end
   end
 
+  # Raised when a string does not conform to the expected MAC address format.
   class InvalidMacAddress < Error
     attr_reader :raw_value
 
@@ -22,6 +22,7 @@ module Ifconf
     end
   end
 
+  # Raised when a subnet mask value is not valid.
   class InvalidSubnetMask < Error
     attr_reader :raw_value
 
@@ -31,6 +32,7 @@ module Ifconf
     end
   end
 
+  # Raised when an interface name contains invalid characters.
   class InvalidInterfaceName < Error
     attr_reader :raw_value
 

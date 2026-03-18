@@ -1,8 +1,5 @@
-# frozen_string_literal: true
-
-require "set"
-
 module Ifconf
+  # Represents the set of flags and MTU reported on an interface header line.
   class InterfaceFlags
     KNOWN_FLAGS = Set[
       :up, :broadcast, :debug, :loopback, :pointopoint, :notrailers,
@@ -12,15 +9,6 @@ module Ifconf
     ].freeze
 
     attr_reader :flags, :raw_value, :mtu
-
-    def initialize(flags, raw_value, mtu)
-      raise Ifconf::Error, "mtu must be >= 0" unless mtu >= 0
-
-      @flags = flags.freeze
-      @raw_value = raw_value
-      @mtu = mtu
-      freeze
-    end
 
     def self.parse(raw_value, flag_names, mtu)
       flags = Set.new
@@ -33,6 +21,15 @@ module Ifconf
         end
       end
       new(flags, raw_value, mtu)
+    end
+
+    def initialize(flags, raw_value, mtu)
+      raise Ifconf::Error, "mtu must be >= 0" unless mtu >= 0
+
+      @flags = flags.freeze
+      @raw_value = raw_value
+      @mtu = mtu
+      freeze
     end
 
     def up?
@@ -71,7 +68,7 @@ module Ifconf
       @flags.include?(:lower_up)
     end
 
-    def has_flag?(flag)
+    def flag?(flag)
       @flags.include?(flag)
     end
 
@@ -94,7 +91,7 @@ module Ifconf
         @mtu == other.mtu
     end
 
-    alias_method :eql?, :==
+    alias eql? ==
 
     def hash
       [@flags, @raw_value, @mtu].hash
