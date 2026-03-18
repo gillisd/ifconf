@@ -60,7 +60,7 @@
 ## Service Dependencies
 
 ```
-  Ifconfig
+  Ifconf
     ├── RawTextSplitter
     ├── HeaderLineParser
     ├── LinkLayerParser
