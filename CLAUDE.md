@@ -3,6 +3,15 @@
 Gem `ifconf`, module `Ifconf`. Public API: `Ifconf.parse(raw_text) → Snapshot`.
 Parses Linux `ifconfig -a` output into a rich domain model.
 
+Rules:
+1. DO NOT edit .rubocop.yml or add inline rubocop exemptions without explicit permission
+2. DO NOT run any git command that will rewrite history without explicit permission
+3. PREFER method & class extraction over comments
+4. Making new files, classes, modules, and methods IS NOT overengineering
+5. BEFORE writing code, identify which domain concept owns the behavior. Each class and module should have a single responsibility. If the new behavior doesn't fit an existing class's responsibility, create a new one — don't expand the scope of what's already there.
+6. DO NOT name classes with suffixes like "-er" or "-or" unless using a canonical pattern name (e.g., Parser, Router, Controller)
+7. ALWAYS write specs first. The workflow is: identify the domain concept (rule 5), write specs describing its behavior, then implement. No implementation without a failing spec.
+
 ## Key Files
 
 Read these before implementing anything:
@@ -194,3 +203,4 @@ spec/
 - Fixtures in `spec/support/fixtures.rb` as a shared module
 - All value objects must be frozen after construction — test this
 - Run: `bundle exec rake spec`
+
