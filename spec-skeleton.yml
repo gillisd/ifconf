@@ -1146,17 +1146,43 @@ integration_specs:
       raw starts with "!!!also_broken",
       message "line 4: no flags= pattern found in header line"
 
-  pipeline 9 — two inet lines (first wins):
+  pipeline 9 — macOS output:
+    input: macos_full_output (en0 + lo0 + ap1)
+    - interface count: 3
+    - error count: 0
+    en0:
+      - operational: true
+      - link_layer.encapsulation: :ethernet
+      - mtu: 1500
+      - ipv4_address: "192.168.1.5"
+      - ipv4_config.prefix_length: 24
+      - ipv4_config.broadcast: "192.168.1.255"
+      - mac_address: "88:66:5a:12:34:56"
+      - ipv6_configs count: 1, scope: link
+    lo0:
+      - operational: true
+      - mtu: 16384
+      - ipv4_address: "127.0.0.1"
+      - ipv4_config.prefix_length: 8
+      - ipv6_configs count: 2
+    ap1 (mtu 0, inactive):
+      - mtu: 0
+      - up: false
+      - link_layer.encapsulation: :ethernet
+      - mac_address: "88:66:5a:12:34:57"
+      - ipv4_config.present?: false
+      - ipv6_configs: empty
+
+  pipeline 10 — two inet lines (first wins):
     input: block with two inet lines, first "192.168.1.42", second "10.0.0.1"
     - ipv4_address: "192.168.1.42" (first line used, second ignored)
 
-  pipeline 10 — invalid IPv4 address produces ParseError:
+  pipeline 11 — invalid IPv4 address produces ParseError:
     input: block with "inet not-an-ip  netmask 255.255.255.0"
     - interface count: 0 (block becomes a parse error)
     - error count: 1
-    # MalformedBlockError rescued by Ifconf.parse, wrapped in ParseError
 
-  pipeline 11 — empty input:
+  pipeline 12 — empty input:
     input: ""
     - interface count: 0
     - error count: 0
