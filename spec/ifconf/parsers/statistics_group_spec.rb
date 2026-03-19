@@ -4,10 +4,10 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
   describe "eth0 block" do
     subject { described_class.new(splitter.split(ETH0_BLOCK).first) }
 
-    it { expect(subject.rx).to include(packets: 154_823, bytes: 114_523_789) }
-    it { expect(subject.rx).to include(errors: 3, dropped: 1, overruns: 0, frame: 0) }
-    it { expect(subject.tx).to include(packets: 98_234, bytes: 8_765_432) }
-    it { expect(subject.tx).to include(errors: 0, dropped: 0, overruns: 0, carrier: 0) }
+    it { expect(subject.receive).to include(packets: 154_823, bytes: 114_523_789) }
+    it { expect(subject.receive).to include(errors: 3, dropped: 1, overruns: 0, frame: 0) }
+    it { expect(subject.transmit).to include(packets: 98_234, bytes: 8_765_432) }
+    it { expect(subject.transmit).to include(errors: 0, dropped: 0, overruns: 0, carrier: 0) }
     it { expect(subject.collisions).to eq(0) }
     it { expect(subject).to be_present }
     it { expect(subject).to be_frozen }
@@ -16,16 +16,16 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
   describe "lo block" do
     subject { described_class.new(splitter.split(LO_BLOCK).first) }
 
-    it { expect(subject.rx).to include(packets: 1024, bytes: 82_432) }
-    it { expect(subject.tx).to include(packets: 1024, bytes: 82_432) }
+    it { expect(subject.receive).to include(packets: 1024, bytes: 82_432) }
+    it { expect(subject.transmit).to include(packets: 1024, bytes: 82_432) }
     it { expect(subject).to be_present }
   end
 
   describe "down block (all zeros)" do
     subject { described_class.new(splitter.split(DOWN_BLOCK).first) }
 
-    it { expect(subject.rx[:packets]).to eq(0) }
-    it { expect(subject.tx[:packets]).to eq(0) }
+    it { expect(subject.receive[:packets]).to eq(0) }
+    it { expect(subject.transmit[:packets]).to eq(0) }
     it { expect(subject).to be_present }
   end
 
@@ -41,8 +41,8 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
     subject { described_class.new(splitter.split(raw).first) }
 
     it { expect(subject).not_to be_present }
-    it { expect(subject.rx[:packets]).to eq(0) }
-    it { expect(subject.tx[:packets]).to eq(0) }
+    it { expect(subject.receive[:packets]).to eq(0) }
+    it { expect(subject.transmit[:packets]).to eq(0) }
     it { expect(subject.collisions).to eq(0) }
   end
 
@@ -58,7 +58,7 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
     subject { described_class.new(splitter.split(raw).first) }
 
     it { expect(subject).not_to be_present }
-    it { expect(subject.rx[:packets]).to eq(0) }
+    it { expect(subject.receive[:packets]).to eq(0) }
   end
 
   describe "block missing TX packets line" do
@@ -73,7 +73,7 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
     subject { described_class.new(splitter.split(raw).first) }
 
     it { expect(subject).not_to be_present }
-    it { expect(subject.tx[:packets]).to eq(0) }
+    it { expect(subject.transmit[:packets]).to eq(0) }
   end
 
   describe "block with packets but missing error lines" do
@@ -88,10 +88,10 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
     subject { described_class.new(splitter.split(raw).first) }
 
     it { expect(subject).to be_present }
-    it { expect(subject.rx[:errors]).to eq(0) }
-    it { expect(subject.rx[:dropped]).to eq(0) }
-    it { expect(subject.rx[:overruns]).to eq(0) }
-    it { expect(subject.rx[:frame]).to eq(0) }
+    it { expect(subject.receive[:errors]).to eq(0) }
+    it { expect(subject.receive[:dropped]).to eq(0) }
+    it { expect(subject.receive[:overruns]).to eq(0) }
+    it { expect(subject.receive[:frame]).to eq(0) }
   end
 
   describe "missing human-readable suffix" do
@@ -107,7 +107,7 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
 
     subject { described_class.new(splitter.split(raw).first) }
 
-    it { expect(subject.rx[:packets]).to eq(1024) }
-    it { expect(subject.rx[:bytes]).to eq(82_432) }
+    it { expect(subject.receive[:packets]).to eq(1024) }
+    it { expect(subject.receive[:bytes]).to eq(82_432) }
   end
 end
