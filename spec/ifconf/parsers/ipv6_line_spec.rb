@@ -4,7 +4,7 @@ RSpec.describe Ifconf::Parsers::Ipv6Line do
 
     it { expect(subject.address).to eq("fe80::a00:27ff:fe4e:66a1") }
     it { expect(subject.prefix_length).to eq(64) }
-    it { expect(subject.scope).to eq(:link) }
+    it { expect(subject.scope_id).to eq(:link) }
     it { expect(subject).to be_frozen }
   end
 
@@ -13,7 +13,7 @@ RSpec.describe Ifconf::Parsers::Ipv6Line do
 
     it { expect(subject.address).to eq("2001:db8::1") }
     it { expect(subject.prefix_length).to eq(64) }
-    it { expect(subject.scope).to eq(:global) }
+    it { expect(subject.scope_id).to eq(:global) }
   end
 
   describe "host with scopeid" do
@@ -21,30 +21,21 @@ RSpec.describe Ifconf::Parsers::Ipv6Line do
 
     it { expect(subject.address).to eq("::1") }
     it { expect(subject.prefix_length).to eq(128) }
-    it { expect(subject.scope).to eq(:host) }
+    it { expect(subject.scope_id).to eq(:host) }
   end
 
-  describe "scope derived from address when scopeid absent" do
-    it "derives :link for fe80::" do
-      line = described_class.new("        inet6 fe80::1  prefixlen 64")
-      expect(line.scope).to eq(:link)
-    end
+  describe "absent scopeid" do
+    subject { described_class.new("        inet6 fe80::1  prefixlen 64") }
 
-    it "derives :global for 2001:db8::" do
-      line = described_class.new("        inet6 2001:db8::1  prefixlen 64")
-      expect(line.scope).to eq(:global)
-    end
-
-    it "derives :host for ::1" do
-      line = described_class.new("        inet6 ::1  prefixlen 128")
-      expect(line.scope).to eq(:host)
-    end
+    it { expect(subject.address).to eq("fe80::1") }
+    it { expect(subject.prefix_length).to eq(64) }
+    it { expect(subject.scope_id).to be_nil }
   end
 
-  describe "unrecognized scopeid falls back to address derivation" do
+  describe "unrecognized scopeid" do
     subject { described_class.new("        inet6 fe80::1  prefixlen 64  scopeid 0x40<site>") }
 
-    it { expect(subject.scope).to eq(:link) }
+    it { expect(subject.scope_id).to be_nil }
   end
 
   describe "zone ID stripping" do
@@ -56,13 +47,6 @@ RSpec.describe Ifconf::Parsers::Ipv6Line do
     it "strips lo0 zone ID" do
       line = described_class.new("\tinet6 fe80::1%lo0 prefixlen 64 scopeid 0x1")
       expect(line.address).to eq("fe80::1")
-    end
-  end
-
-  describe "scope is never nil" do
-    it "always returns a symbol" do
-      line = described_class.new("        inet6 fe80::1  prefixlen 64")
-      expect(line.scope).to be_a(Symbol)
     end
   end
 
