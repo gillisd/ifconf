@@ -184,8 +184,8 @@ Constructed from a `RawBlock`. Reads the 4 statistics lines (RX packets,
 RX errors, TX packets, TX errors) and extracts all counters.
 
 **Fields:**
-- `rx` — Hash with keys `:packets`, `:bytes`, `:errors`, `:dropped`, `:overruns`, `:frame`
-- `tx` — Hash with keys `:packets`, `:bytes`, `:errors`, `:dropped`, `:overruns`, `:carrier`
+- `receive` — Hash with keys `:packets`, `:bytes`, `:errors`, `:dropped`, `:overruns`, `:frame`
+- `transmit` — Hash with keys `:packets`, `:bytes`, `:errors`, `:dropped`, `:overruns`, `:carrier`
 - `collisions` — Integer
 - `present?` — Boolean, false when no RX/TX packets lines were found
 
