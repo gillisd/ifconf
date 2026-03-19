@@ -1,27 +1,32 @@
-# frozen_string_literal: true
-
 module Ifconf
+  # Represents a single parsed network interface with its flags, addresses, link layer, and statistics.
   class NetworkInterface
     NAME_PATTERN = /\A[a-zA-Z0-9.:_-]+\z/
 
     attr_reader :name, :flags, :link_layer, :ipv4_config, :ipv6_configs, :statistics
 
-    def initialize(name:, flags:, link_layer:, ipv4_config:, ipv6_configs:, statistics:)
+    def self.build(name:, flags:, link_layer:, statistics:, **options)
+      new(
+        name: name,
+        flags: flags,
+        link_layer: link_layer,
+        ipv4_config: options[:ipv4_config] || NullIpv4Config.new,
+        ipv6_configs: options.fetch(:ipv6_configs, []),
+        statistics: statistics,
+      )
+    end
+
+    def initialize(**attrs)
+      name = attrs.fetch(:name)
       raise InvalidInterfaceName, name unless name.is_a?(String) && name.match?(NAME_PATTERN)
 
       @name = name
-      @flags = flags
-      @link_layer = link_layer
-      @ipv4_config = ipv4_config
-      @ipv6_configs = ipv6_configs.freeze
-      @statistics = statistics
+      @flags = attrs.fetch(:flags)
+      @link_layer = attrs.fetch(:link_layer)
+      @ipv4_config = attrs.fetch(:ipv4_config)
+      @ipv6_configs = attrs.fetch(:ipv6_configs).freeze
+      @statistics = attrs.fetch(:statistics)
       freeze
-    end
-
-    def self.build(name:, flags:, link_layer:, ipv4_config: nil, ipv6_configs: [], statistics:)
-      ipv4_config ||= NullIpv4Config.new
-      new(name: name, flags: flags, link_layer: link_layer,
-          ipv4_config: ipv4_config, ipv6_configs: ipv6_configs, statistics: statistics)
     end
 
     def up?
@@ -103,7 +108,7 @@ module Ifconf
       other.is_a?(NetworkInterface) && @name == other.name
     end
 
-    alias_method :eql?, :==
+    alias eql? ==
 
     def hash
       @name.hash

@@ -1,7 +1,6 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::EthernetLinkLayer do
   let(:mac) { Ifconf::MacAddress.parse("08:00:27:4e:66:a1") }
+
   subject(:ll) { described_class.new(hardware_addr: mac, tx_queue_len: 1000) }
 
   it { expect(ll).to have_attributes(encapsulation: :ethernet, tx_queue_len: 1000) }

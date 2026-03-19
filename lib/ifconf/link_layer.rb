@@ -1,15 +1,7 @@
-# frozen_string_literal: true
-
 module Ifconf
+  # Base class for link-layer types, holding encapsulation kind, hardware address, and TX queue length.
   class LinkLayer
     attr_reader :encapsulation, :hardware_addr, :tx_queue_len
-
-    def initialize(encapsulation:, hardware_addr:, tx_queue_len:)
-      @encapsulation = encapsulation
-      @hardware_addr = hardware_addr
-      @tx_queue_len = tx_queue_len
-      freeze
-    end
 
     def self.build(encap_string, hardware_addr, tx_queue_len)
       klass = case encap_string
@@ -22,6 +14,13 @@ module Ifconf
       klass.new(hardware_addr: hardware_addr, tx_queue_len: tx_queue_len)
     end
 
+    def initialize(encapsulation:, hardware_addr:, tx_queue_len:)
+      @encapsulation = encapsulation
+      @hardware_addr = hardware_addr
+      @tx_queue_len = tx_queue_len
+      freeze
+    end
+
     def to_s = @encapsulation.to_s
 
     def ==(other)
@@ -31,7 +30,7 @@ module Ifconf
         @tx_queue_len == other.tx_queue_len
     end
 
-    alias_method :eql?, :==
+    alias eql? ==
 
     def hash = [@encapsulation, @hardware_addr, @tx_queue_len].hash
   end

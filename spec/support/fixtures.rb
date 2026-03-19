@@ -1,7 +1,5 @@
-# frozen_string_literal: true
-
 module Fixtures
-  ETH0_BLOCK = <<~BLOCK
+  ETH0_BLOCK = <<~BLOCK.freeze
     eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
             inet 192.168.1.42  netmask 255.255.255.0  broadcast 192.168.1.255
             inet6 fe80::a00:27ff:fe4e:66a1  prefixlen 64  scopeid 0x20<link>
@@ -13,7 +11,7 @@ module Fixtures
             TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
   BLOCK
 
-  LO_BLOCK = <<~BLOCK
+  LO_BLOCK = <<~BLOCK.freeze
     lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
             inet 127.0.0.1  netmask 255.0.0.0
             inet6 ::1  prefixlen 128  scopeid 0x10<host>
@@ -24,7 +22,7 @@ module Fixtures
             TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
   BLOCK
 
-  DOWN_BLOCK = <<~BLOCK
+  DOWN_BLOCK = <<~BLOCK.freeze
     enp0s8: flags=4098<BROADCAST,MULTICAST>  mtu 1500
             ether 08:00:27:aa:bb:cc  txqueuelen 1000  (Ethernet)
             RX packets 0  bytes 0 (0.0 B)
@@ -33,9 +31,9 @@ module Fixtures
             TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
   BLOCK
 
-  FULL_OUTPUT = "#{ETH0_BLOCK}\n#{LO_BLOCK}\n#{DOWN_BLOCK}"
+  FULL_OUTPUT = "#{ETH0_BLOCK}\n#{LO_BLOCK}\n#{DOWN_BLOCK}".freeze
 
-  MACOS_EN0_BLOCK = <<~BLOCK
+  MACOS_EN0_BLOCK = <<~BLOCK.freeze
     en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
     \toptions=400<CHANNEL_IO>
     \tether 88:66:5a:12:34:56
@@ -46,7 +44,7 @@ module Fixtures
     \tstatus: active
   BLOCK
 
-  MACOS_LO0_BLOCK = <<~BLOCK
+  MACOS_LO0_BLOCK = <<~BLOCK.freeze
     lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384
     \toptions=1203<RXCSUM,TXCSUM,TXSTATUS,SW_TIMESTAMP>
     \tinet 127.0.0.1 netmask 0xff000000
@@ -55,24 +53,24 @@ module Fixtures
     \tnd6 options=201<PERFORMNUD,DAD>
   BLOCK
 
-  MACOS_AP1_BLOCK = <<~BLOCK
+  MACOS_AP1_BLOCK = <<~BLOCK.freeze
     ap1: flags=8802<BROADCAST,SIMPLEX,MULTICAST> mtu 0
     \tether 88:66:5a:12:34:57
     \tmedia: autoselect
     \tstatus: inactive
   BLOCK
 
-  MACOS_FULL_OUTPUT = "#{MACOS_EN0_BLOCK}\n#{MACOS_LO0_BLOCK}\n#{MACOS_AP1_BLOCK}"
+  MACOS_FULL_OUTPUT = "#{MACOS_EN0_BLOCK}\n#{MACOS_LO0_BLOCK}\n#{MACOS_AP1_BLOCK}".freeze
 
-  MALFORMED_BLOCK = <<~BLOCK
+  MALFORMED_BLOCK = <<~BLOCK.freeze
     ???bogus: not_a_real_interface
             this line has no recognizable fields
             neither does this one
   BLOCK
 
-  MALFORMED_THEN_ETH0 = "#{MALFORMED_BLOCK}\n#{ETH0_BLOCK}"
+  MALFORMED_THEN_ETH0 = "#{MALFORMED_BLOCK}\n#{ETH0_BLOCK}".freeze
 
-  TWO_MALFORMED_THEN_LO = <<~BLOCK
+  TWO_MALFORMED_THEN_LO = <<~BLOCK.freeze
     ???bogus: not_a_real_interface
             this line has no recognizable fields
             neither does this one

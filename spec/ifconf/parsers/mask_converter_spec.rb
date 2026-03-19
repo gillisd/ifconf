@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::Parsers::MaskConverter do
   describe ".dotted_to_prefix" do
     {
@@ -9,7 +7,7 @@ RSpec.describe Ifconf::Parsers::MaskConverter do
       "255.255.255.252" => 30,
       "255.255.255.128" => 25,
       "255.255.255.255" => 32,
-      "0.0.0.0" => 0
+      "0.0.0.0" => 0,
     }.each do |mask, prefix|
       it "converts #{mask} to #{prefix}" do
         expect(described_class.dotted_to_prefix(mask)).to eq(prefix)
@@ -23,7 +21,7 @@ RSpec.describe Ifconf::Parsers::MaskConverter do
       16 => "255.255.0.0",
       8 => "255.0.0.0",
       0 => "0.0.0.0",
-      32 => "255.255.255.255"
+      32 => "255.255.255.255",
     }.each do |prefix, mask|
       it "converts #{prefix} to #{mask}" do
         expect(described_class.prefix_to_dotted(prefix)).to eq(mask)
@@ -35,7 +33,7 @@ RSpec.describe Ifconf::Parsers::MaskConverter do
     {
       "0xffffff00" => 24,
       "0xffff0000" => 16,
-      "0xff000000" => 8
+      "0xff000000" => 8,
     }.each do |hex, prefix|
       it "converts #{hex} to #{prefix}" do
         expect(described_class.hex_to_prefix(hex)).to eq(prefix)
@@ -46,7 +44,7 @@ RSpec.describe Ifconf::Parsers::MaskConverter do
   describe ".hex_to_dotted" do
     {
       "0xffffff00" => "255.255.255.0",
-      "0xffff0000" => "255.255.0.0"
+      "0xffff0000" => "255.255.0.0",
     }.each do |hex, dotted|
       it "converts #{hex} to #{dotted}" do
         expect(described_class.hex_to_dotted(hex)).to eq(dotted)
@@ -60,7 +58,7 @@ RSpec.describe Ifconf::Parsers::MaskConverter do
       16 => "0.0.255.255",
       8 => "0.255.255.255",
       0 => "255.255.255.255",
-      32 => "0.0.0.0"
+      32 => "0.0.0.0",
     }.each do |prefix, wildcard|
       it "converts prefix #{prefix} to wildcard #{wildcard}" do
         expect(described_class.wildcard(prefix)).to eq(wildcard)

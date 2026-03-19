@@ -1,20 +1,17 @@
-# frozen_string_literal: true
-
 require "ronin/support/text/patterns"
 
 module Ifconf
   module Parsers
+    # Parses the link/ether line of an ifconfig block into the appropriate LinkLayer subclass.
     class LinkLayerParser
-      LINK_LINE_PATTERN = /\A\s*(ether|loop|link\/ether)\b/
+      LINK_LINE_PATTERN = %r{\A\s*(ether|loop|link/ether)\b}
       ENCAP_PATTERN = /\(([^)]+)\)/
       TXQUEUE_PATTERN = /txqueuelen\s+(\d+)/
 
       def self.parse(block)
         link_line = block.find_line(LINK_LINE_PATTERN)
 
-        unless link_line
-          return LinkLayer.build("Unknown", nil, extract_txqueuelen(block))
-        end
+        return LinkLayer.build("Unknown", nil, extract_txqueuelen(block)) unless link_line
 
         encap = extract_encap_type(link_line)
         mac = extract_mac(link_line)
@@ -24,7 +21,7 @@ module Ifconf
         if link_line.match?(/\bether\b/) && mac.nil?
           raise MalformedBlockError.new(
             "invalid MAC address on ether line",
-            raw_text: link_line
+            raw_text: link_line,
           )
         end
 

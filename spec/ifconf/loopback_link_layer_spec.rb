@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::LoopbackLinkLayer do
   subject(:ll) { described_class.new(tx_queue_len: 1000) }
 

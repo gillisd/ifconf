@@ -1,7 +1,6 @@
-# frozen_string_literal: true
-
 module Ifconf
   module Parsers
+    # Pure-function utilities for converting between dotted-decimal, hex, and CIDR prefix subnet masks.
     module MaskConverter
       module_function
 
@@ -48,7 +47,7 @@ module Ifconf
         return false unless octets.length == 4
 
         int_vals = octets.map(&:to_i)
-        return false if int_vals.any? { |o| o < 0 || o > 255 }
+        return false if int_vals.any? { |o| o.negative? || o > 255 }
 
         bits = int_vals.map { |o| o.to_s(2).rjust(8, "0") }.join
         # Must be contiguous 1s followed by 0s
