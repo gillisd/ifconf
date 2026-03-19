@@ -82,7 +82,6 @@ module Ifconf
     end
 
     def to_h
-      # you can remove the ivars here and it will just work since you have readers defined
       {
         rx_packets: @rx_packets, rx_bytes: @rx_bytes,
         rx_errors: @rx_errors, rx_dropped: @rx_dropped,
