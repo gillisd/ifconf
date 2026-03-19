@@ -6,8 +6,10 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
 
     it { expect(subject.receive).to include(packets: 154_823, bytes: 114_523_789) }
     it { expect(subject.receive).to include(errors: 3, dropped: 1, overruns: 0, frame: 0) }
+    it { expect(subject.receive.keys).to contain_exactly(:packets, :bytes, :errors, :dropped, :overruns, :frame) }
     it { expect(subject.transmit).to include(packets: 98_234, bytes: 8_765_432) }
     it { expect(subject.transmit).to include(errors: 0, dropped: 0, overruns: 0, carrier: 0) }
+    it { expect(subject.transmit.keys).to contain_exactly(:packets, :bytes, :errors, :dropped, :overruns, :carrier) }
     it { expect(subject.collisions).to eq(0) }
     it { expect(subject).to be_present }
     it { expect(subject).to be_frozen }

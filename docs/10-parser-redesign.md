@@ -62,7 +62,7 @@ readers. It knows nothing about domain objects. It is frozen after
 construction.
 
 **Phase 2 — Construction:** Line value objects to domain objects. The
-orchestrator (`Ifconf.parse_block`) reads fields from line objects and hands
+`Ifconf.parse` (`Ifconf.parse_block`) reads fields from line objects and hands
 them to domain object factories (`.build`, `.parse`). This is the only place
 domain objects are assembled.
 
@@ -74,7 +74,7 @@ Snapshot) does not change — only the internal structure does.
 This separation means:
 - Line objects can be tested independently (give text, check fields)
 - Domain object construction can be tested independently (give fields, check objects)
-- The orchestrator is a thin assembly function with no regex knowledge
+- `Ifconf.parse` is a thin assembly function with no regex knowledge
 
 ### Anti-Corruption Layer
 
@@ -117,7 +117,7 @@ Constructed from a single `inet` line string. Extracts on construction. Frozen.
 **Dependencies:** Ipv4Line depends on `MaskConverter` (a sibling in the
 Parsers namespace) to derive the prefix from the raw netmask. It does NOT
 depend on ronin-support. The address and broadcast fields are raw strings,
-not `Network::IP` objects — the orchestrator builds those.
+not `Network::IP` objects — `Ifconf.parse` builds those.
 
 **Note on hex netmasks:** The spec skeleton (v1 scope) originally listed hex
 netmasks as out of scope. The implementation already supports them via
@@ -131,27 +131,30 @@ Constructed from a single `inet6` line string. Extracts on construction. Frozen.
 **Fields:**
 - `address` — String, the raw IPv6 address with zone ID stripped
 - `prefix_length` — Integer
-- `scope` — Symbol, derived from scopeid or address (`:link`, `:global`, `:host`)
+- `scope_id` — Symbol (`:link`, `:global`, `:host`) or nil
 
 **Construction:** `Ipv6Line.new(line)` where `line` is an `inet6` line string.
 
 **Errors:** Raises `MalformedBlockError` if the line lacks a `prefixlen` field.
 
-**Scope derivation:** Scope is always derived — it is never nil. When the
-`scopeid` field is present and recognized (link, global, host), that value is
-used. When absent or unrecognized, scope is derived from the address itself
-(fe80:: is :link, 2001:: is :global, ::1 is :host).
+**scope_id normalization:** The raw scopeid text (e.g., `"link"` from
+`scopeid 0x20<link>`) is normalized via `downcase.to_sym` and filtered against
+`KNOWN_SCOPES` (`:link`, `:global`, `:host`). Unrecognized scopes (e.g.,
+`"site"`) become nil. Absent scopeid is nil. This is text normalization, not
+classification — the line object reports what the text says.
 
-**Dependencies:** Ipv6Line depends on ronin-support (`Network::IP`) for
-address-based scope derivation. This is the one line object with an external
-dependency. The alternative — duplicating IPv6 classification logic — would
-be worse.
+When `scope_id` is nil, `Ipv6Config.build` derives scope from the address
+(which it already does: `scope ||= derive_scope(address)`).
 
-**Spec migration note:** The existing `Ipv6LineParser` specs test
-`.extract_scope` as a public API. In the redesign, scope derivation is
-internal to construction. Those specs must be rewritten as construction-based
-tests (construct with a line that has no scopeid, assert that `scope` is
-`:link`), not as direct method calls.
+**Dependencies:** None. Ipv6Line has zero ronin-support dependency. It
+extracts only what the regex can see. Address-based scope derivation is
+`Ipv6Config.build`'s responsibility, not Ipv6Line's.
+
+**Evidence:** Reference repos (mail, nokogiri, facter, netaddr) all show
+the same pattern: the text-parsing layer extracts literal strings only.
+Classification happens in a separate, higher layer. Facter specifically
+ignores scope text from system output and derives scope from the address
+in its classification layer.
 
 ### LinkLayerLine
 
@@ -176,7 +179,7 @@ needed to raise `MalformedBlockError` on corrupted MACs.
 
 **Note:** Returns `encapsulation: "Unknown"` when no ether/loop line is
 found. The `mac` field is a raw string, not a `MacAddress` — the
-orchestrator handles construction.
+`Ifconf.parse` handles construction.
 
 ### StatisticsGroup
 
@@ -200,11 +203,11 @@ implementation behavior. The spec skeleton should be updated to match.
 
 **Rationale for `present?`:** Distinguishes "no stats lines found" from "all
 counters are zero." This is a new predicate not in the spec skeleton. The
-orchestrator uses it to decide between `InterfaceStatistics.zero` and
+`Ifconf.parse` uses it to decide between `InterfaceStatistics.zero` and
 `InterfaceStatistics.build(...)`. The spec skeleton should be updated to
 include this predicate.
 
-### Orchestrator Responsibilities
+### Ifconf.parse Responsibilities
 
 `Ifconf.parse_block` becomes a thin assembly function. Its responsibilities:
 
@@ -213,7 +216,7 @@ include this predicate.
 3. Build domain objects from those fields using their factories
 4. Assemble the `NetworkInterface`
 
-The orchestrator is the ONLY place where domain objects are constructed from
+`Ifconf.parse` is the ONLY place where domain objects are constructed from
 line data. It depends on ronin-support (for `Network::IP`, `MacAddress`) and
 on all domain object factories.
 
@@ -237,12 +240,15 @@ construction input:
 | Builds domain objects | No | No | No | No | No |
 | Frozen after construction | Yes | Yes | Yes | Yes | Yes |
 | Depends on MaskConverter | No | Yes | No | No | No |
-| Depends on ronin-support | No | No | Yes (scope) | Yes (MAC_ADDR) | No |
+| Depends on ronin-support | No | No | No | Yes (MAC_ADDR) | No |
 
 **Construction input variation:** HeaderLine, Ipv4Line, and Ipv6Line take a
 single line string. LinkLayerLine and StatisticsGroup take a RawBlock because
 they need to search multiple lines. This is a justified inconsistency —
 single-line extraction has a different shape than multi-line extraction.
+
+**ronin-support dependency:** Only LinkLayerLine depends on ronin-support
+(for `MAC_ADDR` regex validation). All other line objects are pure Ruby.
 
 `MaskConverter` remains a module with `module_function` because it IS different:
 it's application logic (math utilities), not a domain concept (a thing in the
@@ -287,7 +293,7 @@ pipeline from raw text to domain objects.
 ## Migration
 
 The migration updates documentation FIRST (step 1), then implements one line
-type per commit. The orchestrator changes incrementally with each step — not
+type per commit. `Ifconf.parse` changes incrementally with each step — not
 deferred to the end.
 
 ### Step 0: Update spec skeleton and CLAUDE.md
@@ -301,7 +307,7 @@ Key spec skeleton changes:
 - Change behavioral descriptions from "returns Ipv4Config" to "exposes raw
   address, netmask, prefix, and broadcast fields"
 - Move "absent" test cases (no inet line, no inet6 lines) and "two inet
-  lines" test case from parser sections to orchestrator section
+  lines" test case from parser sections to `Ifconf.parse` section
 - Update StatisticsGroup error behavior to match implementation (zero
   counters, not MalformedBlockError)
 - Add `present?` predicate to StatisticsGroup section
@@ -314,15 +320,15 @@ StatisticsGroup):
 
 1. Write the new spec file testing field extraction from text
 2. Create the new implementation file (frozen value object)
-3. Update the orchestrator call to use the new line object AND update
+3. Update `Ifconf.parse` call to use the new line object AND update
    construction to read fields from the line object
 4. Delete the old `*_parser.rb` and `*_parser_spec.rb` files
 5. Run full suite and rubocop
 
-The orchestrator changes IN THE SAME COMMIT as each line type. This avoids
+`Ifconf.parse` changes IN THE SAME COMMIT as each line type. This avoids
 dead code and keeps the suite green at every commit.
 
-### Step 6: Orchestrator cleanup
+### Step 6: Ifconf.parse cleanup
 
 Extract the private helper methods (`find_ipv4_line`, `build_mac`, etc.) if
 they haven't already been extracted during steps 1-5.
@@ -333,12 +339,13 @@ Update `revised-masterplan.md` and any remaining doc references.
 
 ## Decisions
 
-- **Line objects expose raw strings, not domain types.** The orchestrator
+- **Line objects expose raw strings, not domain types.** `Ifconf.parse`
   builds `Network::IP`, `MacAddress`, etc. This keeps line objects free of
-  ronin-support dependencies (except Ipv6Line for scope derivation).
+  ronin-support dependencies (LinkLayerLine is the one exception, for MAC
+  validation via `MAC_ADDR`).
 
 - **Ipv4Line and Ipv6Line are constructed from strings, not RawBlocks.**
-  The orchestrator finds the right line(s) in the block and passes the string.
+  `Ifconf.parse` finds the right line(s) in the block and passes the string.
   This keeps line objects focused on a single line.
 
 - **LinkLayerLine and StatisticsGroup are constructed from RawBlocks.**
@@ -348,7 +355,7 @@ Update `revised-masterplan.md` and any remaining doc references.
   reflects that.
 
 - **`present?` on StatisticsGroup.** Distinguishes "no stats lines found"
-  from "all counters are zero." The orchestrator uses this to decide whether
+  from "all counters are zero." `Ifconf.parse` uses this to decide whether
   to build `InterfaceStatistics.zero` or `InterfaceStatistics.build(...)`.
 
 - **The `Parsers::` namespace stays.** It's a grouping namespace for the text
@@ -358,5 +365,8 @@ Update `revised-masterplan.md` and any remaining doc references.
   block for marginal naming benefit. This is a pragmatic choice, not a DDD
   endorsement of the name.
 
-- **Scope on Ipv6Line is never nil.** It is always derived, either from
-  scopeid or from the address. The field type is Symbol, not Symbol-or-nil.
+- **Ipv6Line exposes `scope_id`, not `scope`.** It reports what the text
+  says (`:link`, `:global`, `:host`) or nil if scopeid is absent/unrecognized.
+  Scope derivation from the address is `Ipv6Config.build`'s responsibility.
+  This eliminates Ipv6Line's ronin-support dependency and follows the ACL
+  pattern from reference repos (mail, nokogiri, facter).
