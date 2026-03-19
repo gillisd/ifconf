@@ -1,17 +1,9 @@
-# frozen_string_literal: true
-
 module Ifconf
+  # Immutable collection of parsed NetworkInterface objects and any parse errors from a single ifconfig run.
   class Snapshot
     include Enumerable
 
     attr_reader :captured_at, :interfaces, :errors
-
-    def initialize(interfaces, errors, captured_at)
-      @interfaces = interfaces.freeze
-      @errors = errors.freeze
-      @captured_at = captured_at
-      freeze
-    end
 
     def self.build(interfaces:, errors:)
       iface_hash = {}
@@ -24,6 +16,13 @@ module Ifconf
       new(iface_hash, errors, Time.now)
     end
 
+    def initialize(interfaces, errors, captured_at)
+      @interfaces = interfaces.freeze
+      @errors = errors.freeze
+      @captured_at = captured_at
+      freeze
+    end
+
     def each(&block)
       @interfaces.each_value(&block)
     end
@@ -32,7 +31,7 @@ module Ifconf
       @interfaces[name.to_s]
     end
 
-    alias_method :[], :find_by_name
+    alias [] find_by_name
 
     def deconstruct_keys(keys)
       if keys

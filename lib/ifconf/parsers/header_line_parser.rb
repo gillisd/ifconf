@@ -1,7 +1,6 @@
-# frozen_string_literal: true
-
 module Ifconf
   module Parsers
+    # Extracts the interface name, flags, and MTU from the first line of an ifconfig block.
     class HeaderLineParser
       FLAGS_PATTERN = /flags=(\d+)<([^>]*)>/
       MTU_PATTERN = /\bmtu\s+(\d+)/
@@ -18,20 +17,24 @@ module Ifconf
 
       def self.extract_name(line)
         match = line.match(/\A(.+?):\s*flags=/)
-        raise MalformedBlockError.new(
-          "no flags= pattern found in header line",
-          raw_text: line
-        ) unless match
+        unless match
+          raise MalformedBlockError.new(
+            "no flags= pattern found in header line",
+            raw_text: line,
+          )
+        end
 
         match[1]
       end
 
       def self.extract_flags_int(line)
         match = line.match(FLAGS_PATTERN)
-        raise MalformedBlockError.new(
-          "no flags= pattern found in header line",
-          raw_text: line
-        ) unless match
+        unless match
+          raise MalformedBlockError.new(
+            "no flags= pattern found in header line",
+            raw_text: line,
+          )
+        end
 
         match[1].to_i
       end
@@ -48,10 +51,12 @@ module Ifconf
 
       def self.extract_mtu(line)
         match = line.match(MTU_PATTERN)
-        raise MalformedBlockError.new(
-          "no mtu value found in header line",
-          raw_text: line
-        ) unless match
+        unless match
+          raise MalformedBlockError.new(
+            "no mtu value found in header line",
+            raw_text: line,
+          )
+        end
 
         match[1].to_i
       end

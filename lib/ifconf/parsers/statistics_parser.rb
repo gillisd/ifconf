@@ -1,38 +1,39 @@
-# frozen_string_literal: true
-
 module Ifconf
   module Parsers
+    # Parses RX/TX packet and error lines from an ifconfig block into an InterfaceStatistics.
     class StatisticsParser
       def self.parse(block)
         rx_packets_line = block.find_line(/RX packets/)
         tx_packets_line = block.find_line(/TX packets/)
         return InterfaceStatistics.zero unless rx_packets_line && tx_packets_line
 
-        rx_errors_line = block.find_line(/RX errors/)
-        tx_errors_line = block.find_line(/TX errors/)
-
-        rx = parse_rx_packets(rx_packets_line)
-        tx = parse_tx_packets(tx_packets_line)
-
-        if rx_errors_line
-          rx_errs = parse_rx_errors(rx_errors_line)
-          rx.merge!(rx_errs)
-        end
-
-        if tx_errors_line
-          tx_errs = parse_tx_errors(tx_errors_line)
-          tx.merge!(tx_errs)
-        end
-
-        collisions = tx_errors_line ? extract_int_after("collisions", tx_errors_line) : 0
+        rx = build_rx_counters(rx_packets_line, block.find_line(/RX errors/))
+        tx = build_tx_counters(tx_packets_line, block.find_line(/TX errors/))
+        collisions = extract_collisions(block.find_line(/TX errors/))
 
         InterfaceStatistics.build(rx: rx, tx: tx, collisions: collisions)
+      end
+
+      def self.build_rx_counters(packets_line, errors_line)
+        counters = parse_rx_packets(packets_line)
+        counters.merge!(parse_rx_errors(errors_line)) if errors_line
+        counters
+      end
+
+      def self.build_tx_counters(packets_line, errors_line)
+        counters = parse_tx_packets(packets_line)
+        counters.merge!(parse_tx_errors(errors_line)) if errors_line
+        counters
+      end
+
+      def self.extract_collisions(tx_errors_line)
+        tx_errors_line ? extract_int_after("collisions", tx_errors_line) : 0
       end
 
       def self.parse_rx_packets(line)
         {
           packets: extract_int_after("packets", line),
-          bytes: extract_int_after("bytes", line)
+          bytes: extract_int_after("bytes", line),
         }
       end
 
@@ -41,14 +42,14 @@ module Ifconf
           errors: extract_int_after("errors", line),
           dropped: extract_int_after("dropped", line),
           overruns: extract_int_after("overruns", line),
-          frame: extract_int_after("frame", line)
+          frame: extract_int_after("frame", line),
         }
       end
 
       def self.parse_tx_packets(line)
         {
           packets: extract_int_after("packets", line),
-          bytes: extract_int_after("bytes", line)
+          bytes: extract_int_after("bytes", line),
         }
       end
 
@@ -57,7 +58,7 @@ module Ifconf
           errors: extract_int_after("errors", line),
           dropped: extract_int_after("dropped", line),
           overruns: extract_int_after("overruns", line),
-          carrier: extract_int_after("carrier", line)
+          carrier: extract_int_after("carrier", line),
         }
       end
 

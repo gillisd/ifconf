@@ -38,3 +38,9 @@ Updated: Tue, 17 Mar 2026 20:41:55 +0000
 Title: Rename gem — "ifconfig" is taken on RubyGems
 Description: The name "ifconfig" is already taken on rubygems.org. Chosen name: ifconf (mirrors POSIX struct ifconf). Gem, module, paths, and docs all renamed.
 Status: closed
+
+Id: 6e5872a0-2342-11f1-affb-f68f10855855
+Updated: Thu, 19 Mar 2026 03:19:25 +0000
+Title: Rename parser classes and refocus their specs
+Description: The "Parser" classes (HeaderLineParser, Ipv4LineParser, etc.) are regex-based field extractors with factory methods, not parsers in the traditional sense. Rule 6 no longer allows the "Parser" suffix. Additionally, their specs test the shape of constructed objects rather than the extraction behavior itself. Need to: (1) rename the classes to reflect their actual role, (2) refocus specs on extraction behavior vs. object shape.
+Status: open
