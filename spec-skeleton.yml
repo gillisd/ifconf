@@ -12,14 +12,13 @@
 #   - Parser does not diff snapshots. Caller's responsibility.
 #   - Parser handles Linux ifconfig output. BSD is out of scope for v1.
 #   - Parser does not handle `ip addr show` output.
-#   - Hex netmasks (BSD-style "0xffffff00") are out of scope for v1.
 #   - No thread safety guarantees.
 #
 # ronin-support usage:
 #   Ronin::Support::Network::IP is used directly as the IP address type.
 #   There is NO IpAddress wrapper class.
 #   Ronin::Support::Network::IPRange::CIDR is used inside Ipv4Config.
-#   Ronin::Support::Network::InvalidIP is rescued by parsers.
+#   Ronin::Support::Network::InvalidIP is rescued by the orchestrator.
 #   There is NO InvalidIpAddress exception.
 #   Ronin::Support::Text::Patterns::MAC_ADDR is used for MAC validation.
 #   There is NO SubnetMask class. MaskConverter + prefix integers instead.
@@ -37,7 +36,7 @@
 #   This spec uses short class names (e.g. MacAddress, MalformedBlockError).
 #   Under Zeitwerk, the full names are:
 #     Ifconf::MacAddress, Ifconf::MalformedBlockError, etc.
-#     Ifconf::Parsers::MaskConverter, Ifconf::Parsers::HeaderLineParser, etc.
+#     Ifconf::Parsers::MaskConverter, Ifconf::Parsers::HeaderLine, etc.
 #   Ifconf::Error < StandardError is the base exception class.
 #
 # Polymorphism convention:
@@ -616,11 +615,17 @@ unit_specs:
 
 
 # ============================================================================
-# UNIT SPECS — Parser Services
+# UNIT SPECS — Line Value Objects (Anti-Corruption Layer)
 # ============================================================================
 #
-# Each parser tested with the raw text it would receive.
-# Assertions on the parser's direct output only.
+# Each line value object is constructed from raw ifconfig text.
+# It extracts fields via regex on construction and exposes them as readers.
+# It does NOT build domain objects — the orchestrator does that.
+# All line objects are frozen after construction.
+#
+# Two-phase pipeline:
+#   Phase 1 (here): text → line value objects (raw strings, integers, symbols)
+#   Phase 2 (orchestrator): line value objects → domain objects (Network::IP, etc.)
 
   RawTextSplitter:
     # Produces RawBlocks from raw ifconfig text.
@@ -670,25 +675,29 @@ unit_specs:
         second contains "2001:db8::1"
 
 
-  HeaderLineParser:
-    # Produces a name (String) and InterfaceFlags value object.
+  HeaderLine:
+    # Frozen value object. Constructed from a single header line string.
+    # Exposes raw extracted fields: name, flags_int, flag_names, mtu.
+    # Does NOT build InterfaceFlags — the orchestrator does that.
 
     happy path:
       "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500":
         - name: "eth0"
-        - flags raw_value: 4163
-        - flags set: {up, broadcast, running, multicast}
-        - flags mtu: 1500
+        - flags_int: 4163
+        - flag_names: ["UP", "BROADCAST", "RUNNING", "MULTICAST"]
+        - mtu: 1500
 
       "lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536":
         - name: "lo"
-        - flags raw_value: 73
-        - flags set: {up, loopback, running}
-        - flags mtu: 65536
+        - flags_int: 73
+        - flag_names: ["UP", "LOOPBACK", "RUNNING"]
+        - mtu: 65536
 
       "enp0s8: flags=4098<BROADCAST,MULTICAST>  mtu 1500":
         - name: "enp0s8"
-        - flags set: {broadcast, multicast}
+        - flags_int: 4098
+        - flag_names: ["BROADCAST", "MULTICAST"]
+        - mtu: 1500
 
     edge cases:
       "br0:1: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500":
@@ -702,8 +711,20 @@ unit_specs:
       "eth0: flags=4163<>  mtu 1500":
         # Empty angle brackets.
         - name: "eth0"
-        - flags set: empty
-        - flags mtu: 1500
+        - flag_names: [] (empty)
+        - mtu: 1500
+
+      "en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500":
+        # macOS header — single space before mtu, SMART and SIMPLEX flags.
+        - name: "en0"
+        - flags_int: 8863
+        - flag_names: ["UP", "BROADCAST", "SMART", "RUNNING", "SIMPLEX", "MULTICAST"]
+        - mtu: 1500
+
+      "ap1: flags=8802<BROADCAST,SIMPLEX,MULTICAST> mtu 0":
+        # macOS with mtu 0.
+        - name: "ap1"
+        - mtu: 0
 
     error cases:
       "garbage line with no structure":
@@ -719,66 +740,70 @@ unit_specs:
       "":
         - raises MalformedBlockError
 
+    frozen after construction
 
-  LinkLayerParser:
-    # Produces a LinkLayer subclass via the factory.
-    # Rescues InvalidMacAddress and wraps in MalformedBlockError.
+
+  LinkLayerLine:
+    # Frozen value object. Constructed from a RawBlock.
+    # Searches block for ether/loop line and txqueuelen.
+    # Exposes raw extracted fields: encapsulation, mac, tx_queue_len.
+    # Does NOT build LinkLayer subclasses or MacAddress — the orchestrator does that.
+    # Depends on ronin-support MAC_ADDR regex for MAC validation.
 
     happy path:
       eth0 block (contains "ether 08:00:27:4e:66:a1  txqueuelen 1000  (Ethernet)"):
-        - returns EthernetLinkLayer
-        - encapsulation: :ethernet
-        - hardware_addr octets: "08:00:27:4e:66:a1"
+        - encapsulation: "Ethernet"
+        - mac: "08:00:27:4e:66:a1" (raw string, not MacAddress object)
         - tx_queue_len: 1000
 
       lo block (contains "loop  txqueuelen 1000  (Local Loopback)"):
-        - returns LoopbackLinkLayer
-        - encapsulation: :loopback
-        - hardware_addr: nil
+        - encapsulation: "Local Loopback"
+        - mac: nil
         - tx_queue_len: 1000
 
     edge cases:
       block with ether line but no txqueuelen:
         # "        ether 08:00:27:4e:66:a1  (Ethernet)"
-        - returns EthernetLinkLayer
-        - hardware_addr octets: "08:00:27:4e:66:a1"
+        - encapsulation: "Ethernet"
+        - mac: "08:00:27:4e:66:a1"
         - tx_queue_len: nil
 
       block with no link/ether/loop line at all:
-        - returns UnknownLinkLayer
-        - encapsulation: :unknown
-        - hardware_addr: nil
+        - encapsulation: "Unknown"
+        - mac: nil
 
       block with ether keyword but corrupted MAC:
         # "        ether ZZ:ZZ:ZZ:ZZ:ZZ:ZZ  txqueuelen 1000  (Ethernet)"
         - raises MalformedBlockError
         - message: "invalid MAC address on ether line"
 
+    frozen after construction
 
-  Ipv4LineParser:
-    # Produces Ipv4Config or nil.
-    # Internally uses MaskConverter to convert dotted mask to prefix.
-    # Constructs Ipv4Config with Network::IP + prefix integer.
-    # Rescues Network::InvalidIP and wraps in MalformedBlockError.
+
+  Ipv4Line:
+    # Frozen value object. Constructed from a single inet line string.
+    # Exposes raw extracted fields: address, netmask, prefix, broadcast.
+    # Does NOT build Ipv4Config or Network::IP — the orchestrator does that.
+    # Depends on MaskConverter (sibling module) for prefix derivation.
+    #
+    # NOTE: The orchestrator is responsible for:
+    #   - finding the inet line in the block (absent case)
+    #   - choosing only the first inet line when multiple exist
+    #   - building Ipv4Config from the fields
+    #   - rescuing Network::InvalidIP at the construction boundary
 
     happy path:
-      eth0 block (line: "inet 192.168.1.42  netmask 255.255.255.0  broadcast 192.168.1.255"):
-        - returns Ipv4Config
-        - address is Network::IP with address "192.168.1.42"
-        - prefix_length: 24
-        - broadcast is Network::IP with address "192.168.1.255"
+      "        inet 192.168.1.42  netmask 255.255.255.0  broadcast 192.168.1.255":
+        - address: "192.168.1.42" (raw string)
+        - netmask: "255.255.255.0" (raw string)
+        - prefix: 24 (derived via MaskConverter)
+        - broadcast: "192.168.1.255" (raw string)
 
-      lo block (line: "inet 127.0.0.1  netmask 255.0.0.0"):
-        - returns Ipv4Config
-        - address is Network::IP with address "127.0.0.1"
-        - prefix_length: 8
+      "        inet 127.0.0.1  netmask 255.0.0.0":
+        - address: "127.0.0.1"
+        - netmask: "255.0.0.0"
+        - prefix: 8
         - broadcast: nil
-
-    absent:
-      down_block (no inet line):
-        - returns nil
-        # NOTE: NetworkInterface.build converts nil to NullIpv4Config.
-        # The parser returns nil; the entity layer applies the null object.
 
     edge cases:
       line with inet but no netmask keyword:
@@ -788,98 +813,146 @@ unit_specs:
 
       line with inet and netmask but no broadcast keyword:
         # "        inet 10.0.0.1  netmask 255.255.255.0"
-        - returns Ipv4Config
-        - address: "10.0.0.1", prefix_length: 24, broadcast: nil
+        - address: "10.0.0.1", prefix: 24, broadcast: nil
 
-      block containing two inet lines:
-        # Only first inet line used. Second ignored.
-        - address: "192.168.1.42"
+      macOS hex netmask:
+        # "\tinet 192.168.1.5 netmask 0xffffff00 broadcast 192.168.1.255"
+        - address: "192.168.1.5"
+        - netmask: "0xffffff00"
+        - prefix: 24
+        - broadcast: "192.168.1.255"
+
+      macOS loopback hex netmask:
+        # "\tinet 127.0.0.1 netmask 0xff000000"
+        - address: "127.0.0.1"
+        - netmask: "0xff000000"
+        - prefix: 8
+        - broadcast: nil
+
+    frozen after construction
 
 
-  Ipv6LineParser:
-    # Produces Array<Ipv6Config>.
-    # Constructs each Ipv6Config with Network::IP + prefix + scope.
-    # Rescues Network::InvalidIP and wraps in MalformedBlockError.
+  Ipv6Line:
+    # Frozen value object. Constructed from a single inet6 line string.
+    # Exposes raw extracted fields: address, prefix_length, scope.
+    # Does NOT build Ipv6Config or Network::IP — the orchestrator does that.
+    # Depends on ronin-support Network::IP for address-based scope derivation.
+    #
+    # scope is always a Symbol (:link, :global, :host) — never nil.
+    # Zone IDs (e.g., "%en0") are stripped from the address.
+    #
+    # NOTE: The orchestrator is responsible for:
+    #   - finding all inet6 lines in the block
+    #   - building Ipv6Config from the fields
+    #   - rescuing Network::InvalidIP at the construction boundary
 
     happy path:
-      eth0 block (2 inet6 lines):
-        - exactly 2 results
-        - result 0: address is Network::IP "fe80::a00:27ff:fe4e:66a1",
-          prefix 64, scope link
-        - result 1: address is Network::IP "2001:db8::1",
-          prefix 64, scope global
+      "        inet6 fe80::a00:27ff:fe4e:66a1  prefixlen 64  scopeid 0x20<link>":
+        - address: "fe80::a00:27ff:fe4e:66a1" (raw string, zone ID stripped)
+        - prefix_length: 64
+        - scope: :link
 
-      lo block (1 inet6 line):
-        - exactly 1 result
-        - result 0: address is Network::IP "::1", prefix 128, scope host
+      "        inet6 2001:db8::1  prefixlen 64  scopeid 0x0<global>":
+        - address: "2001:db8::1"
+        - prefix_length: 64
+        - scope: :global
 
-    absent:
-      down_block (no inet6 lines):
-        - exactly 0 results
+      "        inet6 ::1  prefixlen 128  scopeid 0x10<host>":
+        - address: "::1"
+        - prefix_length: 128
+        - scope: :host
 
-    scope extraction:
-      - "scopeid 0x20<link>" → link
-      - "scopeid 0x0<global>" → global
-      - "scopeid 0x10<host>" → host
+    scope derivation (no scopeid present):
+      "        inet6 fe80::1  prefixlen 64":
+        # Derived from address: fe80::/10 → :link
+        - address: "fe80::1", prefix_length: 64, scope: :link
 
-    edge cases:
-      inet6 line with no prefixlen keyword:
-        # "        inet6 fe80::1  scopeid 0x20<link>"
+      "        inet6 2001:db8::1  prefixlen 64":
+        # Derived from address: 2001:: → :global
+        - address: "2001:db8::1", prefix_length: 64, scope: :global
+
+      "        inet6 ::1  prefixlen 128":
+        # Derived from address: ::1 → :host
+        - address: "::1", prefix_length: 128, scope: :host
+
+    scope derivation (unrecognized scopeid):
+      "        inet6 fe80::1  prefixlen 64  scopeid 0x40<site>":
+        # Falls back to address derivation.
+        - scope: :link (derived from fe80:: prefix)
+
+    zone ID stripping:
+      "\tinet6 fe80::1c9a:5bff:fe12:3456%en0 prefixlen 64 secured scopeid 0x6":
+        # macOS format with zone ID "%en0"
+        - address: "fe80::1c9a:5bff:fe12:3456" (zone ID stripped)
+        - prefix_length: 64
+
+      "\tinet6 fe80::1%lo0 prefixlen 64 scopeid 0x1":
+        - address: "fe80::1" (zone ID stripped)
+
+    error cases:
+      "        inet6 fe80::1  scopeid 0x20<link>":
+        # No prefixlen keyword.
         - raises MalformedBlockError
         - message: "no prefixlen found in inet6 line"
 
-      inet6 line with no scopeid:
-        # "        inet6 fe80::1  prefixlen 64"
-        # Scope derived from address: fe80::/10 → link
-        - address: "fe80::1", prefix: 64, scope: link
-
-      inet6 line with no scopeid and global address:
-        # "        inet6 2001:db8::1  prefixlen 64"
-        - address: "2001:db8::1", prefix: 64, scope: global
-
-      inet6 line with unrecognized scope string:
-        # "        inet6 fe80::1  prefixlen 64  scopeid 0x40<site>"
-        # Falls back to address derivation.
-        - scope: link (derived from fe80:: prefix)
+    frozen after construction
 
 
-  StatisticsParser:
-    # Produces InterfaceStatistics value object.
+  StatisticsGroup:
+    # Frozen value object. Constructed from a RawBlock.
+    # Reads the RX/TX statistics lines and extracts all counters.
+    # Exposes: rx (Hash), tx (Hash), collisions (Integer), present? (Boolean).
+    # Does NOT build InterfaceStatistics — the orchestrator does that.
+    #
+    # present? is false when no RX/TX packets lines were found.
+    # Missing lines result in zero counters, NOT MalformedBlockError.
 
     happy path:
       eth0 block:
-        - rx_packets: 154823, tx_packets: 98234
-        - rx_bytes: 114523789, tx_bytes: 8765432
-        - rx_errors: 3, tx_errors: 0
-        - rx_dropped: 1, tx_dropped: 0
-        - rx_overruns: 0, tx_overruns: 0
-        - rx_frame: 0, tx_carrier: 0, collisions: 0
+        - rx: { packets: 154823, bytes: 114523789, errors: 3,
+                dropped: 1, overruns: 0, frame: 0 }
+        - tx: { packets: 98234, bytes: 8765432, errors: 0,
+                dropped: 0, overruns: 0, carrier: 0 }
+        - collisions: 0
+        - present?: true
 
       lo block:
-        - rx_packets: 1024, tx_packets: 1024
-        - rx_bytes: 82432, tx_bytes: 82432
-        - all error/drop/overrun counters: 0
+        - rx: { packets: 1024, bytes: 82432, errors: 0,
+                dropped: 0, overruns: 0, frame: 0 }
+        - tx: { packets: 1024, bytes: 82432, errors: 0,
+                dropped: 0, overruns: 0, carrier: 0 }
+        - collisions: 0
+        - present?: true
 
       down_block:
-        - all counters: 0
+        - rx: all zero, tx: all zero, collisions: 0
+        - present?: true (lines exist, all counters happen to be zero)
 
-    error cases:
-      block missing RX packets line:
-        - raises MalformedBlockError
-        - message: "no RX packets line found in block"
+    absent (no stats lines):
+      block with only header and ether lines, no RX/TX:
+        - present?: false
+        - rx: all zero, tx: all zero, collisions: 0
+
+    missing sublines:
+      block missing RX packets line (TX present):
+        - present?: false (requires both RX and TX packets lines)
+        - rx: all zero, tx: all zero
 
       block missing TX packets line (RX present):
-        - raises MalformedBlockError
-        - message: "no TX packets line found in block"
+        - present?: false
+        - rx: all zero, tx: all zero
 
-    edge cases:
       block with RX/TX packets but missing error lines:
         # Error counters default to 0 rather than raising.
-        - rx_errors: 0, rx_dropped: 0, rx_overruns: 0, rx_frame: 0
+        - rx[:errors]: 0, rx[:dropped]: 0, rx[:overruns]: 0, rx[:frame]: 0
+        - present?: true
 
+    edge cases:
       block where human-readable suffix is missing:
         # "        RX packets 1024  bytes 82432"  (no "(80.5 KiB)" part)
-        - rx_packets: 1024, rx_bytes: 82432
+        - rx[:packets]: 1024, rx[:bytes]: 82432
+
+    frozen after construction
 
 
   MaskConverter:
@@ -966,7 +1039,7 @@ unit_specs:
 integration_specs:
 
   pipeline 1 — parse and count:
-    # Exercises: RawTextSplitter + HeaderLineParser (name extraction only)
+    # Exercises: RawTextSplitter + HeaderLine + orchestrator
     input: full_output
     - interface count: 3
     - error count: 0
@@ -981,7 +1054,7 @@ integration_specs:
 
   pipeline 3 — lookup by IP:
     # Depends on: pipeline 2
-    # Exercises: Ipv4LineParser, Ipv6LineParser, Snapshot IP index
+    # Exercises: Ipv4Line, Ipv6Line, orchestrator, Snapshot IP index
     - lookup "192.168.1.42" → name "eth0"
     - lookup "127.0.0.1" → name "lo"
     - lookup "fe80::a00:27ff:fe4e:66a1" → name "eth0"

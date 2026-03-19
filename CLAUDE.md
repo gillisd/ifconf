@@ -70,6 +70,8 @@ File paths determine class names:
 
 - `lib/ifconf/mac_address.rb` → `Ifconf::MacAddress`
 - `lib/ifconf/parsers/mask_converter.rb` → `Ifconf::Parsers::MaskConverter`
+- `lib/ifconf/parsers/header_line.rb` → `Ifconf::Parsers::HeaderLine`
+- `lib/ifconf/parsers/statistics_group.rb` → `Ifconf::Parsers::StatisticsGroup`
 
 All classes live under `module Ifconf`. Parsers live under `Ifconf::Parsers`.
 
@@ -128,8 +130,8 @@ There is NO `InvalidIpAddress`. Parsers rescue `Network::InvalidIP` directly.
 9. **LinkLayer base + 5 subclasses** — factory on base, each in own file
 10. **NetworkInterface** — depends on all above
 11. **Snapshot** — depends on NetworkInterface
-12. **Parsers** — produce all domain objects from text
-13. **Top-level `Ifconf.parse`** — orchestrator
+12. **Line value objects** — extract fields from ifconfig text (Anti-Corruption Layer)
+13. **Top-level `Ifconf.parse`** — orchestrator (builds domain objects from line fields)
 14. **Integration tests**
 
 ## File Layout
@@ -157,11 +159,11 @@ lib/
     snapshot.rb
     parsers/
       raw_text_splitter.rb
-      header_line_parser.rb
-      link_layer_parser.rb
-      ipv4_line_parser.rb
-      ipv6_line_parser.rb
-      statistics_parser.rb
+      header_line.rb
+      ipv4_line.rb
+      ipv6_line.rb
+      link_layer_line.rb
+      statistics_group.rb
       mask_converter.rb
 
 spec/
@@ -186,11 +188,11 @@ spec/
     snapshot_spec.rb
     parsers/
       raw_text_splitter_spec.rb
-      header_line_parser_spec.rb
-      link_layer_parser_spec.rb
-      ipv4_line_parser_spec.rb
-      ipv6_line_parser_spec.rb
-      statistics_parser_spec.rb
+      header_line_spec.rb
+      ipv4_line_spec.rb
+      ipv6_line_spec.rb
+      link_layer_line_spec.rb
+      statistics_group_spec.rb
       mask_converter_spec.rb
   integration/
     parse_pipeline_spec.rb
