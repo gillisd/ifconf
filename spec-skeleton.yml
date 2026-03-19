@@ -901,7 +901,7 @@ unit_specs:
   StatisticsGroup:
     # Frozen value object. Constructed from a RawBlock.
     # Reads the RX/TX statistics lines and extracts all counters.
-    # Exposes: rx (Hash), tx (Hash), collisions (Integer), present? (Boolean).
+    # Exposes: receive (Hash), transmit (Hash), collisions (Integer), present? (Boolean).
     # Does NOT build InterfaceStatistics — the orchestrator does that.
     #
     # present? is false when no RX/TX packets lines were found.
@@ -909,48 +909,48 @@ unit_specs:
 
     happy path:
       eth0 block:
-        - rx: { packets: 154823, bytes: 114523789, errors: 3,
-                dropped: 1, overruns: 0, frame: 0 }
-        - tx: { packets: 98234, bytes: 8765432, errors: 0,
-                dropped: 0, overruns: 0, carrier: 0 }
+        - receive: { packets: 154823, bytes: 114523789, errors: 3,
+                     dropped: 1, overruns: 0, frame: 0 }
+        - transmit: { packets: 98234, bytes: 8765432, errors: 0,
+                      dropped: 0, overruns: 0, carrier: 0 }
         - collisions: 0
         - present?: true
 
       lo block:
-        - rx: { packets: 1024, bytes: 82432, errors: 0,
-                dropped: 0, overruns: 0, frame: 0 }
-        - tx: { packets: 1024, bytes: 82432, errors: 0,
-                dropped: 0, overruns: 0, carrier: 0 }
+        - receive: { packets: 1024, bytes: 82432, errors: 0,
+                     dropped: 0, overruns: 0, frame: 0 }
+        - transmit: { packets: 1024, bytes: 82432, errors: 0,
+                      dropped: 0, overruns: 0, carrier: 0 }
         - collisions: 0
         - present?: true
 
       down_block:
-        - rx: all zero, tx: all zero, collisions: 0
+        - receive: all zero, transmit: all zero, collisions: 0
         - present?: true (lines exist, all counters happen to be zero)
 
     absent (no stats lines):
       block with only header and ether lines, no RX/TX:
         - present?: false
-        - rx: all zero, tx: all zero, collisions: 0
+        - receive: all zero, transmit: all zero, collisions: 0
 
     missing sublines:
       block missing RX packets line (TX present):
         - present?: false (requires both RX and TX packets lines)
-        - rx: all zero, tx: all zero
+        - receive: all zero, transmit: all zero
 
       block missing TX packets line (RX present):
         - present?: false
-        - rx: all zero, tx: all zero
+        - receive: all zero, transmit: all zero
 
       block with RX/TX packets but missing error lines:
         # Error counters default to 0 rather than raising.
-        - rx[:errors]: 0, rx[:dropped]: 0, rx[:overruns]: 0, rx[:frame]: 0
+        - receive[:errors]: 0, receive[:dropped]: 0, receive[:overruns]: 0, receive[:frame]: 0
         - present?: true
 
     edge cases:
       block where human-readable suffix is missing:
         # "        RX packets 1024  bytes 82432"  (no "(80.5 KiB)" part)
-        - rx[:packets]: 1024, rx[:bytes]: 82432
+        - receive[:packets]: 1024, receive[:bytes]: 82432
 
     frozen after construction
 
