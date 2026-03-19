@@ -1,15 +1,18 @@
-# frozen_string_literal: true
-
 require "zeitwerk"
 
-require 'ronin/support/network'
+require "ronin/support/network"
 
+# Parses Linux ifconfig output into a rich domain model of network interfaces.
 module Ifconf
   Network = Ronin::Support::Network
 
-  LOADER = Zeitwerk::Loader.for_gem
-  LOADER.ignore("#{__dir__}/ifconf/errors.rb")
-  LOADER.setup
+  @loader = Zeitwerk::Loader.for_gem
+  @loader.ignore("#{__dir__}/ifconf/errors.rb")
+  @loader.setup
+
+  def self.loader
+    @loader
+  end
 
   def self.parse(raw_output)
     blocks = Parsers::RawTextSplitter.split(raw_output)
@@ -24,7 +27,7 @@ module Ifconf
         raw: block.raw,
         reason: e.message,
         line: block.start_line,
-        severity: :error
+        severity: :error,
       )
     end
 
@@ -44,7 +47,7 @@ module Ifconf
       link_layer: link_layer,
       ipv4_config: ipv4_config,
       ipv6_configs: ipv6_configs,
-      statistics: statistics
+      statistics: statistics,
     )
   end
 

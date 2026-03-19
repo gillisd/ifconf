@@ -1,9 +1,8 @@
-# frozen_string_literal: true
-
 require "ronin/support/network/exceptions"
 
 module Ifconf
   module Parsers
+    # Parses the inet line of an ifconfig block into an Ipv4Config.
     class Ipv4LineParser
       INET_PATTERN = /\binet\b(?!6)/
 
@@ -28,10 +27,12 @@ module Ifconf
 
       def self.extract_netmask(line)
         match = line.match(/\bnetmask\s+(\S+)/)
-        raise MalformedBlockError.new(
-          "no netmask found in inet line",
-          raw_text: line
-        ) unless match
+        unless match
+          raise MalformedBlockError.new(
+            "no netmask found in inet line",
+            raw_text: line,
+          )
+        end
 
         match[1]
       end

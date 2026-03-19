@@ -1,49 +1,7 @@
-# frozen_string_literal: true
-
 RSpec.describe Ifconf::Snapshot do
-  let(:eth0_flags) { Ifconf::InterfaceFlags.parse(4163, %w[UP BROADCAST RUNNING MULTICAST], 1500) }
-  let(:eth0_link) { Ifconf::LinkLayer.build("Ethernet", Ifconf::MacAddress.parse("08:00:27:4e:66:a1"), 1000) }
-  let(:eth0_ipv4) { Ifconf::Ipv4Config.build(addr: "192.168.1.42", prefix: 24, bcast: "192.168.1.255") }
-  let(:eth0_ipv6s) do
-    [
-      Ifconf::Ipv6Config.build(addr: "fe80::a00:27ff:fe4e:66a1", prefix: 64, scope: :link),
-      Ifconf::Ipv6Config.build(addr: "2001:db8::1", prefix: 64, scope: :global)
-    ]
-  end
-  let(:eth0_stats) do
-    Ifconf::InterfaceStatistics.build(
-      rx: { packets: 154_823, bytes: 114_523_789, errors: 3, dropped: 1 },
-      tx: { packets: 98_234, bytes: 8_765_432 }
-    )
-  end
-  let(:eth0) do
-    Ifconf::NetworkInterface.build(
-      name: "eth0", flags: eth0_flags, link_layer: eth0_link,
-      ipv4_config: eth0_ipv4, ipv6_configs: eth0_ipv6s, statistics: eth0_stats
-    )
-  end
-
-  let(:lo_flags) { Ifconf::InterfaceFlags.parse(73, %w[UP LOOPBACK RUNNING], 65_536) }
-  let(:lo_link) { Ifconf::LinkLayer.build("Local Loopback", nil, 1000) }
-  let(:lo_ipv4) { Ifconf::Ipv4Config.build(addr: "127.0.0.1", prefix: 8) }
-  let(:lo_ipv6s) { [Ifconf::Ipv6Config.build(addr: "::1", prefix: 128, scope: :host)] }
-  let(:lo_stats) { Ifconf::InterfaceStatistics.build(rx: { packets: 1024, bytes: 82_432 }, tx: { packets: 1024, bytes: 82_432 }) }
-  let(:lo) do
-    Ifconf::NetworkInterface.build(
-      name: "lo", flags: lo_flags, link_layer: lo_link,
-      ipv4_config: lo_ipv4, ipv6_configs: lo_ipv6s, statistics: lo_stats
-    )
-  end
-
-  let(:down_flags) { Ifconf::InterfaceFlags.parse(4098, %w[BROADCAST MULTICAST], 1500) }
-  let(:down_link) { Ifconf::LinkLayer.build("Ethernet", Ifconf::MacAddress.parse("08:00:27:aa:bb:cc"), 1000) }
-  let(:enp0s8) do
-    Ifconf::NetworkInterface.build(
-      name: "enp0s8", flags: down_flags, link_layer: down_link,
-      statistics: Ifconf::InterfaceStatistics.zero
-    )
-  end
-
+  let(:eth0) { build_eth0 }
+  let(:lo) { build_lo }
+  let(:enp0s8) { build_enp0s8 }
   let(:snapshot) { described_class.build(interfaces: [eth0, lo, enp0s8], errors: []) }
 
   describe ".build" do
@@ -51,9 +9,12 @@ RSpec.describe Ifconf::Snapshot do
       expect(snapshot.captured_at).to be_within(1).of(Time.now)
     end
 
-    it "stores count and errors" do
+    it "stores count" do
       expect(snapshot.count).to eq(3)
       expect(snapshot.error_count).to eq(0)
+    end
+
+    it "reports no errors" do
       expect(snapshot.errors?).to be false
     end
 
@@ -141,20 +102,20 @@ RSpec.describe Ifconf::Snapshot do
     it "all_ipv4_addresses" do
       expected = [Network::IP.new("192.168.1.42"),
                   Network::IP.new("127.0.0.1")]
-      expect(snapshot.all_ipv4_addresses).to contain_exactly(*expected)
+      expect(snapshot.all_ipv4_addresses).to match_array(expected)
     end
 
     it "all_ipv6_addresses" do
       expected = [Network::IP.new("fe80::a00:27ff:fe4e:66a1"),
                   Network::IP.new("2001:db8::1"),
                   Network::IP.new("::1")]
-      expect(snapshot.all_ipv6_addresses).to contain_exactly(*expected)
+      expect(snapshot.all_ipv6_addresses).to match_array(expected)
     end
 
     it "all_mac_addresses" do
       expected = [Ifconf::MacAddress.parse("08:00:27:4e:66:a1"),
                   Ifconf::MacAddress.parse("08:00:27:aa:bb:cc")]
-      expect(snapshot.all_mac_addresses).to contain_exactly(*expected)
+      expect(snapshot.all_mac_addresses).to match_array(expected)
     end
 
     it "total_rx_bytes" do
@@ -191,9 +152,12 @@ RSpec.describe Ifconf::Snapshot do
   end
 
   describe "enumerable" do
-    it "responds to each, map, select" do
+    it "responds to each and map" do
       expect(snapshot).to respond_to(:each)
       expect(snapshot).to respond_to(:map)
+    end
+
+    it "responds to select" do
       expect(snapshot).to respond_to(:select)
     end
 
