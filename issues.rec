@@ -1,10 +1,10 @@
 %rec: Issue
 %key: Id
 %typedef: Status_t enum open in_progress closed
-%typedef: Description_t regexp /.*/
+%typedef: text_t regexp /.*/
 %type: Id uuid
 %type: Title line
-%type: Description Description_t
+%type: Description text_t
 %type: Updated date
 %type: Status Status_t
 %auto: Id Updated
