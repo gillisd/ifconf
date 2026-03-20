@@ -3,6 +3,11 @@ module Ifconf
     # Frozen value object wrapping a single inet line from an ifconfig block.
     # Extracts the IPv4 address, netmask, CIDR prefix, and optional broadcast.
     class Ipv4Line
+      INET_PATTERN = /\binet\b(?!6)/
+      INET_ADDRESS_PATTERN = /\binet\s+(\S+)/
+      NETMASK_PATTERN = /\bnetmask\s+(\S+)/
+      BROADCAST_PATTERN = /\bbroadcast\s+(\S+)/
+
       attr_reader :address, :netmask, :prefix, :broadcast
 
       def initialize(line)
@@ -16,20 +21,23 @@ module Ifconf
       private
 
       def extract_address(line)
-        match = line.match(/\binet\s+(\S+)/)
-        match[1]
+        case line.match(INET_ADDRESS_PATTERN)
+        in [address, *] then address
+        end
       end
 
       def extract_netmask(line)
-        match = line.match(/\bnetmask\s+(\S+)/)
-        raise MalformedBlockError.new("no netmask found in inet line", raw_text: line) unless match
-
-        match[1]
+        case line.match(NETMASK_PATTERN)
+        in nil then raise MalformedBlockError.new("no netmask found in inet line", raw_text: line)
+        in [netmask, *] then netmask
+        end
       end
 
       def extract_broadcast(line)
-        match = line.match(/\bbroadcast\s+(\S+)/)
-        match&.then { match[1] }
+        case line.match(BROADCAST_PATTERN)
+        in nil then nil
+        in [broadcast, *] then broadcast
+        end
       end
     end
   end
