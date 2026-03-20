@@ -2,7 +2,7 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
   let(:splitter) { Ifconf::Parsers::RawTextSplitter }
 
   describe "eth0 block" do
-    subject { described_class.new(splitter.split(ETH0_BLOCK).first) }
+    subject { described_class.new(splitter.split(Fixtures::ETH0_BLOCK).first) }
 
     it { expect(subject.receive).to include(packets: 154_823, bytes: 114_523_789) }
     it { expect(subject.receive).to include(errors: 3, dropped: 1, overruns: 0, frame: 0) }
@@ -16,7 +16,7 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
   end
 
   describe "lo block" do
-    subject { described_class.new(splitter.split(LO_BLOCK).first) }
+    subject { described_class.new(splitter.split(Fixtures::LO_BLOCK).first) }
 
     it { expect(subject.receive).to include(packets: 1024, bytes: 82_432) }
     it { expect(subject.transmit).to include(packets: 1024, bytes: 82_432) }
@@ -24,7 +24,7 @@ RSpec.describe Ifconf::Parsers::StatisticsGroup do
   end
 
   describe "down block (all zeros)" do
-    subject { described_class.new(splitter.split(DOWN_BLOCK).first) }
+    subject { described_class.new(splitter.split(Fixtures::DOWN_BLOCK).first) }
 
     it { expect(subject.receive[:packets]).to eq(0) }
     it { expect(subject.transmit[:packets]).to eq(0) }

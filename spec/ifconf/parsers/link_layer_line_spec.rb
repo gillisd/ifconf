@@ -2,7 +2,7 @@ RSpec.describe Ifconf::Parsers::LinkLayerLine do
   let(:splitter) { Ifconf::Parsers::RawTextSplitter }
 
   describe "eth0 block" do
-    subject { described_class.new(splitter.split(ETH0_BLOCK).first) }
+    subject { described_class.new(splitter.split(Fixtures::ETH0_BLOCK).first) }
 
     it { expect(subject.encapsulation).to eq("Ethernet") }
     it { expect(subject.mac).to eq("08:00:27:4e:66:a1") }
@@ -11,7 +11,7 @@ RSpec.describe Ifconf::Parsers::LinkLayerLine do
   end
 
   describe "lo block" do
-    subject { described_class.new(splitter.split(LO_BLOCK).first) }
+    subject { described_class.new(splitter.split(Fixtures::LO_BLOCK).first) }
 
     it { expect(subject.encapsulation).to eq("Local Loopback") }
     it { expect(subject.mac).to be_nil }
