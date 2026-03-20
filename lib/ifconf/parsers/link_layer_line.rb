@@ -7,6 +7,7 @@ module Ifconf
     # Exposes the raw encapsulation name, MAC string, and TX queue length.
     class LinkLayerLine
       LINK_LINE_PATTERN = %r{\A\s*(ether|loop|link/ether)\b}
+      ETHER_KEYWORD_PATTERN = /\bether\b/
       ENCAP_PATTERN = /\(([^)]+)\)/
       TXQUEUE_PATTERN = /txqueuelen\s+(\d+)/
 
@@ -43,7 +44,7 @@ module Ifconf
       end
 
       def validate_mac(line)
-        return unless line.match?(/\bether\b/) && @mac.nil?
+        return unless line.match?(ETHER_KEYWORD_PATTERN) && @mac.nil?
 
         raise MalformedBlockError.new("invalid MAC address on ether line", raw_text: line)
       end

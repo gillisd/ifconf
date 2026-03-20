@@ -57,7 +57,7 @@ module Ifconf
   end
 
   def self.find_ipv4_line(block)
-    line = block.find_line(/\binet\b(?!6)/)
+    line = block.find_line(Parsers::Ipv4Line::INET_PATTERN)
     line ? Parsers::Ipv4Line.new(line) : nil
   end
 
@@ -71,7 +71,7 @@ module Ifconf
   end
 
   def self.build_ipv6_configs(block)
-    block.find_lines(/\binet6\b/).map do |line|
+    block.find_lines(Parsers::Ipv6Line::INET6_PATTERN).map do |line|
       ipv6 = Parsers::Ipv6Line.new(line)
       Ipv6Config.build(addr: ipv6.address, prefix: ipv6.prefix_length, scope: ipv6.scope_id)
     rescue Network::InvalidIP => e
