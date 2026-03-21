@@ -50,3 +50,22 @@ Updated: Thu, 19 Mar 2026 23:39:50 +0000
 Title: Refactor InterfaceStatistics#to_h to use readers instead of ivars
 Description: The to_h method references instance variables directly (@rx_packets, @rx_bytes, etc.) instead of using the attr_reader methods. Since the class is frozen after construction, the readers work fine and would be more idiomatic.
 Status: open
+
+Id: a547d638-24b0-11f1-9ca7-f68f10855855
+Updated: Fri, 20 Mar 2026 23:00:53 +0000
+Title: Remove dead detect_format method from RawTextSplitter
+Description: RawTextSplitter.detect_format checks for :linux vs :bsd but nothing calls it. Either remove it or mark it as reserved for future BSD support. Currently dead code.
+Status: open
+
+Id: b1145950-24b0-11f1-809e-f68f10855855
+Updated: Fri, 20 Mar 2026 23:01:12 +0000
+Title: NetworkInterface equality is name-only — consider snapshot diffing support
+Description: NetworkInterface#== compares only @name, which means two interfaces with the same name but different addresses are considered equal. This is correct for identity (it IS the same interface) but surprising for snapshot comparison.
++ 
++ Options to explore:
++ 1. Keep name-only == (identity), add #same_state?(other) for structural comparison
++ 2. Add Snapshot#diff(other) that returns structured changes (added/removed/changed interfaces)
++ 3. Structural equality on == (risky — changes hash behavior, breaks Set/Hash usage)
++ 
++ Recommendation: option 1 or 2. Do not change == semantics — name-based identity is correct for entity objects. Add explicit diff support as a separate concern.
+Status: open
