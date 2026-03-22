@@ -69,3 +69,11 @@ Description: NetworkInterface#== compares only @name, which means two interfaces
 + 
 + Recommendation: option 1 or 2. Do not change == semantics — name-based identity is correct for entity objects. Add explicit diff support as a separate concern.
 Status: open
+
+Id: DCF32D3C-2599-11F1-B460-FE6CB9572C2E
+Updated: Sat, 21 Mar 2026 22:50:19 -0400
+Title: Hash returned by Ifconf.parse should contain symbolized keys
+Description: Currently this hash has stringified keys. Make them symbolized. There are never spaces in a network interface name, so why shouldn't they be symbolized?
++ 
++ Curious your thoughts
+Status: open
