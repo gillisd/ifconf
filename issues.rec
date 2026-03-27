@@ -76,4 +76,4 @@ Title: Hash returned by Ifconf.parse should contain symbolized keys
 Description: Currently this hash has stringified keys. Make them symbolized. There are never spaces in a network interface name, so why shouldn't they be symbolized?
 + 
 + Curious your thoughts
-Status: open
+Status: closed

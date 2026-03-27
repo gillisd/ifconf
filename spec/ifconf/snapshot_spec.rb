@@ -71,7 +71,7 @@ RSpec.describe Ifconf::Snapshot do
 
   describe "name listing" do
     it "returns all names" do
-      expect(snapshot.names).to contain_exactly("eth0", "lo", "enp0s8")
+      expect(snapshot.names).to contain_exactly(:eth0, :lo, :enp0s8)
     end
   end
 

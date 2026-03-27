@@ -8,9 +8,10 @@ module Ifconf
     def self.build(interfaces:, errors:)
       iface_hash = {}
       interfaces.each do |iface|
-        raise Ifconf::Error, "duplicate interface name: #{iface.name}" if iface_hash.key?(iface.name)
+        key = iface.name.to_sym
+        raise Ifconf::Error, "duplicate interface name: #{iface.name}" if iface_hash.key?(key)
 
-        iface_hash[iface.name] = iface
+        iface_hash[key] = iface
       end
 
       new(iface_hash, errors, Time.now)
@@ -28,7 +29,7 @@ module Ifconf
     end
 
     def find_by_name(name)
-      @interfaces[name.to_s]
+      @interfaces[name.to_s.to_sym]
     end
 
     alias [] find_by_name
@@ -36,11 +37,11 @@ module Ifconf
     def deconstruct_keys(keys)
       if keys
         keys.each_with_object({}) do |key, hash|
-          name = key.to_s
-          hash[key] = @interfaces[name] if @interfaces.key?(name)
+          sym = key.to_sym
+          hash[key] = @interfaces[sym] if @interfaces.key?(sym)
         end
       else
-        @interfaces.transform_keys(&:to_sym)
+        @interfaces.dup
       end
     end
 
