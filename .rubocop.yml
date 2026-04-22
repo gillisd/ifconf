@@ -342,6 +342,15 @@ Style/TrailingCommaInArguments:
 # RSpec — rubocop-rspec overrides
 # ===========================================================================
 
+# OS-suffixed spec files (foo_linux_spec.rb, foo_darwin_spec.rb) don't match
+# the class path that RSpec/SpecFilePathFormat expects. Exclude these globs
+# so the cop doesn't complain about the intentional naming. Matches the
+# pattern djberg96/sys-proctable uses for cross-platform spec layout.
+RSpec/SpecFilePathFormat:
+  Exclude:
+    - 'spec/**/*_linux_spec.rb'
+    - 'spec/**/*_darwin_spec.rb'
+
 # Not every describe block wraps a class. Feature specs, request specs,
 # and integration tests describe behavior, not objects.
 #
