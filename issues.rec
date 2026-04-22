@@ -75,6 +75,7 @@ Updated: Mon, 30 Mar 2026 11:26:51 -0400
 Title: Getting an error when parsing "bridge100" on mac
 Description: Here is full error json extracted via IRB:
 + "[{\"raw_fragment\":\"bridge100: flags=8a63\\u003cUP,BROADCAST,SMART,RUNNING,ALLMULTI,SIMPLEX,MULTICAST\\u003e mtu 1500\\n\\toptions=63\\u003cRXCSUM,TXCSUM,TSO4,TSO6\\u003e\\n\\tether fa:4d:89:46:b7:64\\n\\tinet 192.168.64.1 netmask 0xffffff00 broadcast 192.168.64.255\\n\\tinet6 fe80::f84d:89ff:fe46:b764%bridge100 prefixlen 64 scopeid 0x1d \\n\\tinet6 fd5d:deba:d747:e140:1848:9f13:c3d7:5b15 prefixlen 64 autoconf secured \\n\\tConfiguration:\\n\\t\\tid 0:0:0:0:0:0 priority 0 hellotime 0 fwddelay 0\\n\\t\\tmaxage 0 holdcnt 0 proto stp maxaddr 100 timeout 1200\\n\\t\\troot id 0:0:0:0:0:0 priority 0 ifcost 0 port 0\\n\\t\\tipfilter disabled flags 0x0\\n\\tmember: vmenet0 flags=20003\\u003cLEARNING,DISCOVER,VIRTIO\\u003e\\n\\t        ifmaxaddr 0 port 28 priority 0 path cost 0\\n\\tmember: vmenet1 flags=20003\\u003cLEARNING,DISCOVER,VIRTIO\\u003e\\n\\t        ifmaxaddr 0 port 34 priority 0 path cost 0\\n\\tmember: vmenet2 flags=20003\\u003cLEARNING,DISCOVER,VIRTIO\\u003e\\n\\t        ifmaxaddr 0 port 35 priority 0 path cost 0\\n\\tnd6 options=201\\u003cPERFORMNUD,DAD\\u003e\\n\\tmedia: autoselect\\n\\tstatus: active\",\"reason\":\"no flags= pattern found in header line\",\"line_number\":124,\"severity\":\"error\"}]"
+Status: open
 
 Id: DCF32D3C-2599-11F1-B460-FE6CB9572C2E
 Updated: Sat, 21 Mar 2026 22:50:19 -0400
