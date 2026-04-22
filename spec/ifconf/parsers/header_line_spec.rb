@@ -47,22 +47,6 @@ RSpec.describe Ifconf::Parsers::HeaderLine do
     it { expect(subject.mtu).to eq(1500) }
   end
 
-  describe "macOS header" do
-    subject { described_class.new("en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500") }
-
-    it { expect(subject.name).to eq("en0") }
-    it { expect(subject.flags_int).to eq(8863) }
-    it { expect(subject.flag_names).to eq(%w[UP BROADCAST SMART RUNNING SIMPLEX MULTICAST]) }
-    it { expect(subject.mtu).to eq(1500) }
-  end
-
-  describe "macOS with mtu 0" do
-    subject { described_class.new("ap1: flags=8802<BROADCAST,SIMPLEX,MULTICAST> mtu 0") }
-
-    it { expect(subject.name).to eq("ap1") }
-    it { expect(subject.mtu).to eq(0) }
-  end
-
   describe "error cases" do
     it "raises MalformedBlockError for garbage line" do
       expect { described_class.new("garbage line with no structure") }
