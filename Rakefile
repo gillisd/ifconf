@@ -4,7 +4,7 @@ require "rubocop/rake_task"
 
 RSpec::Core::RakeTask.new(:spec)
 RuboCop::RakeTask.new do |task|
-  task.patterns = ["lib/**/*.rb", "spec/**/*.rb"]
+  task.patterns = ["lib/**/*.rb", "spec/**/*.rb", "Gemfile"]
 end
 
 task default: %i[spec rubocop]
