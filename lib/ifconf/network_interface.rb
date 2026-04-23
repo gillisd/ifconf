@@ -113,5 +113,15 @@ module Ifconf
     def hash
       @name.hash
     end
+
+    def same_state?(other)
+      other.is_a?(NetworkInterface) &&
+        @name == other.name &&
+        @flags == other.flags &&
+        @link_layer == other.link_layer &&
+        @ipv4_config == other.ipv4_config &&
+        @ipv6_configs == other.ipv6_configs &&
+        @statistics == other.statistics
+    end
   end
 end
