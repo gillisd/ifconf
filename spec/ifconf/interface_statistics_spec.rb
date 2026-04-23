@@ -95,6 +95,25 @@ RSpec.describe Ifconf::InterfaceStatistics do
     end
   end
 
+  describe "#to_h" do
+    it "returns a hash whose keys match COUNTER_KEYS" do
+      expect(eth0_stats.to_h.keys).to eq(described_class::COUNTER_KEYS)
+    end
+
+    it "reflects the stored counter values" do
+      expect(eth0_stats.to_h)
+        .to include(rx_packets: 154_823, rx_bytes: 114_523_789, tx_packets: 98_234, collisions: 0)
+    end
+
+    it "dispatches each value through the public reader rather than the ivar (issue ebd12240)" do
+      subclass = Class.new(described_class) do
+        define_method(:rx_packets) { :from_reader }
+      end
+      stats = subclass.build(rx: { packets: 0 })
+      expect(stats.to_h[:rx_packets]).to eq(:from_reader)
+    end
+  end
+
   describe "invariants" do
     it "raises for negative counter" do
       expect {
