@@ -1,6 +1,8 @@
 module Ifconf
   # Records a non-fatal parsing problem with its raw fragment, reason, line number, and severity.
   class ParseError
+    include PatternMatchable
+
     SEVERITIES = Set[:warning, :error].freeze
 
     attr_reader :raw_fragment, :reason, :line_number, :severity

@@ -4,6 +4,8 @@ require "ronin/support/network/ip_range/cidr"
 module Ifconf
   # Holds an interface's IPv4 address, prefix length, broadcast, and subnet math via CIDR.
   class Ipv4Config
+    include PatternMatchable
+
     attr_reader :address, :broadcast
 
     def self.build(addr:, prefix:, bcast: nil)

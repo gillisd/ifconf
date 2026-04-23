@@ -1,6 +1,8 @@
 module Ifconf
   # Represents the set of flags and MTU reported on an interface header line.
   class InterfaceFlags
+    include PatternMatchable
+
     KNOWN_FLAGS = Set[
       :up, :broadcast, :debug, :loopback, :pointopoint, :notrailers,
       :running, :noarp, :promisc, :allmulti, :master, :slave, :multicast,

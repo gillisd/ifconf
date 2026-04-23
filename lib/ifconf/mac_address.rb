@@ -3,6 +3,8 @@ require "ronin/support/text/patterns"
 module Ifconf
   # Immutable value object representing a validated IEEE 802 MAC address.
   class MacAddress
+    include PatternMatchable
+
     MAC_PATTERN = /\A[0-9a-f]{2}(:[0-9a-f]{2}){5}\z/i
 
     attr_reader :octets

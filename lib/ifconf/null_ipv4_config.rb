@@ -1,6 +1,8 @@
 module Ifconf
   # Null object standing in for a missing IPv4 configuration on an interface.
   class NullIpv4Config
+    include PatternMatchable
+
     def initialize
       freeze
     end
