@@ -1,6 +1,8 @@
 module Ifconf
   # Represents the set of flags and MTU reported on an interface header line.
   class InterfaceFlags
+    include PatternMatchable
+
     KNOWN_FLAGS = Set[
       :up, :broadcast, :debug, :loopback, :pointopoint, :notrailers,
       :running, :noarp, :promisc, :allmulti, :master, :slave, :multicast,
@@ -82,6 +84,24 @@ module Ifconf
 
     def to_s
       "<#{@flags.map { |f| f.to_s.upcase }.join(",")}>"
+    end
+
+    def to_h
+      {
+        flag_names: @flags,
+        raw_value: @raw_value,
+        mtu: @mtu,
+        up: up?,
+        running: running?,
+        broadcast: broadcast?,
+        multicast: multicast?,
+        loopback: loopback?,
+        promisc: promisc?,
+        noarp: noarp?,
+        pointopoint: pointopoint?,
+        lower_up: lower_up?,
+        operational: operational?,
+      }
     end
 
     def ==(other)

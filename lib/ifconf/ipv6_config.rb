@@ -4,6 +4,8 @@ require "ronin/support/network/ip_range/cidr"
 module Ifconf
   # Holds an interface's IPv6 address, prefix length, and scope (global, link, or host).
   class Ipv6Config
+    include PatternMatchable
+
     attr_reader :address, :prefix_length, :scope
 
     def self.build(addr:, prefix:, scope: nil)
@@ -38,6 +40,16 @@ module Ifconf
     end
 
     def to_cidr_string = "#{@address}/#{@prefix_length}"
+
+    def to_h
+      {
+        address: @address,
+        prefix_length: @prefix_length,
+        scope: @scope,
+        global: global?,
+        link_local: link_local?,
+      }
+    end
 
     def ==(other)
       other.is_a?(Ipv6Config) &&

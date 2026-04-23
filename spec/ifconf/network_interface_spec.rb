@@ -103,4 +103,56 @@ RSpec.describe Ifconf::NetworkInterface do
     it { expect(eth0.to_s).to eq("eth0") }
     it { expect(eth0.inspect).to eq("#<Ifconf::NetworkInterface name=eth0>") }
   end
+
+  describe "pattern matching and conversion (issues A3B4304A, F9C301BE)" do
+    describe "#deconstruct_keys" do
+      it "responds to deconstruct_keys on an instance" do
+        expect(eth0).to respond_to(:deconstruct_keys)
+      end
+
+      it "returns the full attribute hash when called with nil" do
+        expect(eth0.deconstruct_keys(nil)).to eq(eth0.to_h)
+      end
+
+      it "returns only requested keys when called with an array" do
+        expect(eth0.deconstruct_keys(%i[name statistics]).keys).to contain_exactly(:name, :statistics)
+      end
+    end
+
+    describe "#to_h" do
+      it "returns the six core attributes as a hash" do
+        expect(eth0.to_h.keys)
+          .to contain_exactly(:name, :flags, :link_layer, :ipv4_config, :ipv6_configs, :statistics)
+      end
+
+      it "pairs each key with its reader value" do
+        expect(eth0.to_h).to include(name: "eth0", flags: eth0.flags, statistics: eth0.statistics)
+      end
+    end
+
+    describe "case/in pattern matching" do
+      it "matches on top-level attributes" do
+        matched = case eth0
+                  in { name: "eth0", flags:, statistics: } then true
+                  end
+        expect(matched).to be true
+      end
+
+      it "matches recursively through sub-objects" do
+        matched = case eth0
+                  in { flags: { up: true }, ipv4_config: { present: true, address: Network::IP => ip } }
+                    ip.to_s
+                  end
+        expect(matched).to eq("192.168.1.42")
+      end
+
+      it "matches against a null ipv4 config for a down interface" do
+        matched = case enp0s8
+                  in { ipv4_config: { present: false, address: nil } } then :null
+                  in { ipv4_config: { present: true } } then :present
+                  end
+        expect(matched).to eq(:null)
+      end
+    end
+  end
 end
