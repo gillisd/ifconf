@@ -82,15 +82,7 @@ module Ifconf
     end
 
     def to_h
-      {
-        rx_packets: @rx_packets, rx_bytes: @rx_bytes,
-        rx_errors: @rx_errors, rx_dropped: @rx_dropped,
-        rx_overruns: @rx_overruns, rx_frame: @rx_frame,
-        tx_packets: @tx_packets, tx_bytes: @tx_bytes,
-        tx_errors: @tx_errors, tx_dropped: @tx_dropped,
-        tx_overruns: @tx_overruns, tx_carrier: @tx_carrier,
-        collisions: @collisions
-      }
+      COUNTER_KEYS.to_h { |key| [key, public_send(key)] }
     end
 
     def ==(other)

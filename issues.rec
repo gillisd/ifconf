@@ -46,10 +46,10 @@ Description: The "Parser" classes (HeaderLineParser, Ipv4LineParser, etc.) are r
 Status: closed
 
 Id: ebd12240-23ec-11f1-9fb1-f68f10855855
-Updated: Thu, 19 Mar 2026 23:39:50 +0000
+Updated: Thu, 23 Apr 2026 00:00:00 +0000
 Title: Refactor InterfaceStatistics#to_h to use readers instead of ivars
 Description: The to_h method references instance variables directly (@rx_packets, @rx_bytes, etc.) instead of using the attr_reader methods. Since the class is frozen after construction, the readers work fine and would be more idiomatic.
-Status: open
+Status: in_progress
 
 Id: a547d638-24b0-11f1-9ca7-f68f10855855
 Updated: Fri, 20 Mar 2026 23:00:53 +0000
