@@ -30,4 +30,28 @@ RSpec.describe Ifconf::Parsers::HeaderLine do
       expect(subject.mtu).to eq(0)
     end
   end
+
+  describe "macOS bridge100 with hex-letter flag value (issue E03CE320)" do
+    subject do
+      described_class.new(
+        "bridge100: flags=8a63<UP,BROADCAST,SMART,RUNNING,ALLMULTI,SIMPLEX,MULTICAST> mtu 1500",
+      )
+    end
+
+    it "parses the interface name" do
+      expect(subject.name).to eq("bridge100")
+    end
+
+    it "parses flags_int as hexadecimal when letters are present" do
+      expect(subject.flags_int).to eq(0x8a63)
+    end
+
+    it "parses all flag names" do
+      expect(subject.flag_names).to eq(%w[UP BROADCAST SMART RUNNING ALLMULTI SIMPLEX MULTICAST])
+    end
+
+    it "parses the mtu" do
+      expect(subject.mtu).to eq(1500)
+    end
+  end
 end

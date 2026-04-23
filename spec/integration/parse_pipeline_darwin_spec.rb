@@ -1,4 +1,42 @@
 RSpec.describe "Ifconf.parse integration (macOS fixtures)" do
+  describe "pipeline 13 macOS bridge100 with hex-letter flags (issue E03CE320)" do
+    let(:raw) do
+      <<~BLOCK
+        bridge100: flags=8a63<UP,BROADCAST,SMART,RUNNING,ALLMULTI,SIMPLEX,MULTICAST> mtu 1500
+        \tether fa:4d:89:46:b7:64
+        \tinet 192.168.64.1 netmask 0xffffff00 broadcast 192.168.64.255
+        \tinet6 fe80::f84d:89ff:fe46:b764%bridge100 prefixlen 64 scopeid 0x1d
+        \tinet6 fd5d:deba:d747:e140:1848:9f13:c3d7:5b15 prefixlen 64 autoconf secured
+        \tnd6 options=201<PERFORMNUD,DAD>
+        \tmedia: autoselect
+        \tstatus: active
+      BLOCK
+    end
+
+    let(:snapshot) { Ifconf.parse(raw) }
+    let(:iface) { snapshot["bridge100"] }
+
+    it "parses bridge100 without producing a ParseError" do
+      expect(snapshot.error_count).to eq(0)
+    end
+
+    it "records bridge100 in the snapshot" do
+      expect(snapshot.names).to contain_exactly("bridge100")
+    end
+
+    it "reports the expected IPv4 address" do
+      expect(iface.ipv4_address).to eq(Network::IP.new("192.168.64.1"))
+    end
+
+    it "reports the expected MAC address" do
+      expect(iface.mac_address).to eq(Ifconf::MacAddress.parse("fa:4d:89:46:b7:64"))
+    end
+
+    it "captures both IPv6 addresses" do
+      expect(iface.ipv6_configs.size).to eq(2)
+    end
+  end
+
   describe "pipeline 9 macOS output" do
     let(:snapshot) { Ifconf.parse(Fixtures::MACOS_FULL_OUTPUT) }
 

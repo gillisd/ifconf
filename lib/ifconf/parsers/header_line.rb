@@ -3,7 +3,8 @@ module Ifconf
     # Frozen value object wrapping the first line of an ifconfig block.
     # Extracts the interface name, flags bitmask, flag names, and MTU.
     class HeaderLine
-      FLAGS_PATTERN = /flags=(\d+)<([^>]*)>/
+      FLAGS_PATTERN = /flags=([0-9a-fA-F]+)<([^>]*)>/
+      HEX_LETTER_PATTERN = /[a-fA-F]/
       MTU_PATTERN = /\bmtu\s+(\d+)/
       NAME_PATTERN = /\A(.+?):\s*flags=/
 
@@ -30,7 +31,9 @@ module Ifconf
         match = line.match(FLAGS_PATTERN)
         raise MalformedBlockError.new("no flags= pattern found in header line", raw_text: line) unless match
 
-        match[1].to_i
+        raw = match[1]
+        base = raw.match?(HEX_LETTER_PATTERN) ? 16 : 10
+        raw.to_i(base)
       end
 
       def extract_flag_names(line)
