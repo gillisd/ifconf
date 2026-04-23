@@ -1,6 +1,8 @@
 module Ifconf
   # Base class for link-layer types, holding encapsulation kind, hardware address, and TX queue length.
   class LinkLayer
+    include PatternMatchable
+
     attr_reader :encapsulation, :hardware_addr, :tx_queue_len
 
     def self.build(encap_string, hardware_addr, tx_queue_len)

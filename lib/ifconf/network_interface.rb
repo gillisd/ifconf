@@ -1,6 +1,8 @@
 module Ifconf
   # Represents a single parsed network interface with its flags, addresses, link layer, and statistics.
   class NetworkInterface
+    include PatternMatchable
+
     NAME_PATTERN = /\A[a-zA-Z0-9.:_-]+\z/
 
     attr_reader :name, :flags, :link_layer, :ipv4_config, :ipv6_configs, :statistics

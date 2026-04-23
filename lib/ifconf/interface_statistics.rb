@@ -1,6 +1,8 @@
 module Ifconf
   # Immutable value object holding RX/TX packet, byte, and error counters for an interface.
   class InterfaceStatistics
+    include PatternMatchable
+
     BYTE_UNITS = ["B", "KiB", "MiB", "GiB", "TiB"].freeze
 
     attr_reader :rx_packets, :rx_bytes, :rx_errors, :rx_dropped, :rx_overruns, :rx_frame,
