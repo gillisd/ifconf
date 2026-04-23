@@ -8,7 +8,7 @@ RSpec.describe "Ifconf.parse integration (macOS fixtures)" do
     end
 
     it "has expected interface names" do
-      expect(snapshot.names).to contain_exactly("en0", "lo0", "ap1")
+      expect(snapshot.names).to contain_exactly(:en0, :lo0, :ap1)
     end
 
     describe "en0" do

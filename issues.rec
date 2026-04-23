@@ -78,11 +78,11 @@ Description: Here is full error json extracted via IRB:
 Status: open
 
 Id: DCF32D3C-2599-11F1-B460-FE6CB9572C2E
-Updated: Sat, 21 Mar 2026 22:50:19 -0400
+Updated: Thu, 23 Apr 2026 00:00:00 +0000
 Title: Hash returned by Ifconf.parse should contain symbolized keys
 Description: Currently this hash has stringified keys. Make them symbolized. There are never spaces in a network interface name, so why shouldn't they be symbolized?
 + Curious your thoughts
-+ 
++
 + Replication steps:
 + ```
 + ruby -I lib -r ifconf -e '
@@ -90,7 +90,7 @@ Description: Currently this hash has stringified keys. Make them symbolized. The
 + puts snap.errors.as_json.to_json
 + ' | jq fromjson
 + ```
-Status: open
+Status: in_progress
 
 Id: A3B4304A-2C77-11F1-A443-FE6CB9572C2D
 Updated: Mon, 30 Mar 2026 16:32:58 -0400
