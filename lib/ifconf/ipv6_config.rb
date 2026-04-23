@@ -39,6 +39,16 @@ module Ifconf
 
     def to_cidr_string = "#{@address}/#{@prefix_length}"
 
+    def to_h
+      {
+        address: @address,
+        prefix_length: @prefix_length,
+        scope: @scope,
+        global: global?,
+        link_local: link_local?,
+      }
+    end
+
     def ==(other)
       other.is_a?(Ipv6Config) &&
         @address == other.address &&

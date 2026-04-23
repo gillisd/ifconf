@@ -50,6 +50,16 @@ module Ifconf
       @octets
     end
 
+    def to_h
+      {
+        octets: @octets,
+        vendor_prefix: vendor_prefix,
+        broadcast: broadcast?,
+        multicast: multicast?,
+        locally_administered: locally_administered?,
+      }
+    end
+
     def ==(other)
       other.is_a?(MacAddress) && @octets == other.octets
     end

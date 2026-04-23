@@ -103,7 +103,7 @@ Description: Currently I am getting the following error:
 Status: open
 
 Id: F9C301BE-2C77-11F1-B66F-FE6CB9572C2D
-Updated: Mon, 30 Mar 2026 16:35:22 -0400
+Updated: Thu, 23 Apr 2026 00:00:00 +0000
 Title: Implement to_h for all models
 Description: This rides on the back of the previous ticket A3B4304A. Deconstruct keys essentially implements the typical to_h pattern, with nil as the argument
-Status: open
+Status: in_progress

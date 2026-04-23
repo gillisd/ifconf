@@ -29,6 +29,17 @@ module Ifconf
     def to_cidr_string    = "#{@address}/#{prefix_length}"
     def present?          = true
 
+    def to_h
+      {
+        address: @address,
+        broadcast: @broadcast,
+        prefix_length: prefix_length,
+        network_address: network_address,
+        broadcast_address: broadcast_address,
+        present: true,
+      }
+    end
+
     def ==(other)
       other.is_a?(Ipv4Config) &&
         @address == other.address &&
