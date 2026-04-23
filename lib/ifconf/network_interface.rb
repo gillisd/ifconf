@@ -96,6 +96,17 @@ module Ifconf
       count.zero? ? nil : count
     end
 
+    def to_h
+      {
+        name: @name,
+        flags: @flags,
+        link_layer: @link_layer,
+        ipv4_config: @ipv4_config,
+        ipv6_configs: @ipv6_configs,
+        statistics: @statistics,
+      }
+    end
+
     def to_s
       @name
     end

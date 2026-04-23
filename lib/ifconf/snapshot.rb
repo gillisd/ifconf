@@ -40,8 +40,12 @@ module Ifconf
           hash[key] = @interfaces[name] if @interfaces.key?(name)
         end
       else
-        @interfaces.transform_keys(&:to_sym)
+        to_h
       end
+    end
+
+    def to_h
+      @interfaces.transform_keys(&:to_sym)
     end
 
     def find_by_ip(ip)

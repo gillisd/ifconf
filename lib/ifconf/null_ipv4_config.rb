@@ -15,5 +15,16 @@ module Ifconf
     def host_count        = 0
     def to_cidr_string    = nil
     def present?          = false
+
+    def to_h
+      {
+        address: nil,
+        broadcast: nil,
+        prefix_length: nil,
+        network_address: nil,
+        broadcast_address: nil,
+        present: false,
+      }
+    end
   end
 end

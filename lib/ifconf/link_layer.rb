@@ -23,6 +23,14 @@ module Ifconf
 
     def to_s = @encapsulation.to_s
 
+    def to_h
+      {
+        encapsulation: @encapsulation,
+        hardware_addr: @hardware_addr,
+        tx_queue_len: @tx_queue_len,
+      }
+    end
+
     def ==(other)
       other.is_a?(LinkLayer) &&
         @encapsulation == other.encapsulation &&

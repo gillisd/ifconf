@@ -84,6 +84,24 @@ module Ifconf
       "<#{@flags.map { |f| f.to_s.upcase }.join(",")}>"
     end
 
+    def to_h
+      {
+        flag_names: @flags,
+        raw_value: @raw_value,
+        mtu: @mtu,
+        up: up?,
+        running: running?,
+        broadcast: broadcast?,
+        multicast: multicast?,
+        loopback: loopback?,
+        promisc: promisc?,
+        noarp: noarp?,
+        pointopoint: pointopoint?,
+        lower_up: lower_up?,
+        operational: operational?,
+      }
+    end
+
     def ==(other)
       other.is_a?(InterfaceFlags) &&
         @flags == other.flags &&
