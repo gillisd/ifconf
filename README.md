@@ -1,5 +1,7 @@
 # Ifconf — Domain Model Design
 
+[![CI](https://github.com/gillisd/ifconf/actions/workflows/ci.yml/badge.svg)](https://github.com/gillisd/ifconf/actions/workflows/ci.yml)
+
 A domain-model specification for parsing `ifconfig` output using
 `ronin-support` as the infrastructure layer for IP/CIDR/MAC primitives.
 
