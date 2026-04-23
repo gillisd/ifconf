@@ -70,8 +70,22 @@ RSpec.describe Ifconf::Snapshot do
   end
 
   describe "name listing" do
-    it "returns all names" do
-      expect(snapshot.names).to contain_exactly("eth0", "lo", "enp0s8")
+    it "returns all names as symbols" do
+      expect(snapshot.names).to contain_exactly(:eth0, :lo, :enp0s8)
+    end
+  end
+
+  describe "symbol-keyed storage (issue DCF32D3C)" do
+    it "#interfaces is keyed by symbols" do
+      expect(snapshot.interfaces.keys).to all(be_a(Symbol))
+    end
+
+    it "#names contains only symbols" do
+      expect(snapshot.names).to all(be_a(Symbol))
+    end
+
+    it "lookup works via string or symbol interchangeably" do
+      expect(snapshot[:eth0]).to eq(snapshot["eth0"])
     end
   end
 
