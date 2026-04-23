@@ -103,4 +103,25 @@ RSpec.describe Ifconf::NetworkInterface do
     it { expect(eth0.to_s).to eq("eth0") }
     it { expect(eth0.inspect).to eq("#<Ifconf::NetworkInterface name=eth0>") }
   end
+
+  describe "#same_state? (issue b1145950)" do
+    let(:eth0_with_different_mtu) do
+      other_flags = Ifconf::InterfaceFlags.parse(4163, %w[UP BROADCAST RUNNING MULTICAST], 9000)
+      described_class.build(
+        name: "eth0", flags: other_flags, link_layer: eth0_link, statistics: eth0_stats,
+      )
+    end
+
+    it "returns true for the same interface compared to itself" do
+      expect(eth0.same_state?(eth0)).to be true
+    end
+
+    it "returns false when any attribute differs even if names match" do
+      expect(eth0.same_state?(eth0_with_different_mtu)).to be false
+    end
+
+    it "returns false for any non-NetworkInterface argument" do
+      expect(eth0.same_state?(Object.new)).to be false
+    end
+  end
 end

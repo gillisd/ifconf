@@ -151,6 +151,52 @@ RSpec.describe Ifconf::Snapshot do
     end
   end
 
+  describe "#diff (issue b1145950)" do
+    let(:eth0) { build_eth0 }
+    let(:lo) { build_lo }
+    let(:enp0s8) { build_enp0s8 }
+    let(:eth0_with_different_mtu) do
+      Ifconf::NetworkInterface.build(
+        name: "eth0",
+        flags: Ifconf::InterfaceFlags.parse(4163, %w[UP BROADCAST RUNNING MULTICAST], 9000),
+        link_layer: build_eth0_link,
+        ipv4_config: build_eth0_inet,
+        ipv6_configs: build_eth0_inet_addrs,
+        statistics: build_eth0_stats,
+      )
+    end
+
+    it "returns a SnapshotDiff value object" do
+      a = described_class.build(interfaces: [eth0, lo], errors: [])
+      b = described_class.build(interfaces: [eth0, lo], errors: [])
+      expect(a.diff(b)).to be_a(Ifconf::SnapshotDiff)
+    end
+
+    it "reports interfaces present in other but absent in self as added" do
+      a = described_class.build(interfaces: [eth0, lo], errors: [])
+      b = described_class.build(interfaces: [eth0, lo, enp0s8], errors: [])
+      expect(a.diff(b).added).to contain_exactly(enp0s8)
+    end
+
+    it "reports interfaces present in self but absent in other as removed" do
+      a = described_class.build(interfaces: [eth0, lo, enp0s8], errors: [])
+      b = described_class.build(interfaces: [eth0, lo], errors: [])
+      expect(a.diff(b).removed).to contain_exactly(enp0s8)
+    end
+
+    it "reports common interfaces with different state as changed [before, after] pairs" do
+      a = described_class.build(interfaces: [eth0], errors: [])
+      b = described_class.build(interfaces: [eth0_with_different_mtu], errors: [])
+      expect(a.diff(b).changed).to contain_exactly([eth0, eth0_with_different_mtu])
+    end
+
+    it "is empty when both snapshots share the same interfaces in the same state" do
+      a = described_class.build(interfaces: [eth0, lo], errors: [])
+      b = described_class.build(interfaces: [eth0, lo], errors: [])
+      expect(a.diff(b)).to be_empty
+    end
+  end
+
   describe "enumerable" do
     it "responds to each and map" do
       expect(snapshot).to respond_to(:each)

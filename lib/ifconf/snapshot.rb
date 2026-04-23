@@ -137,5 +137,33 @@ module Ifconf
     def hard_errors
       @errors.select(&:error?)
     end
+
+    def diff(other)
+      SnapshotDiff.new(
+        added: added_in(other),
+        removed: removed_from(other),
+        changed: changed_between(other),
+      )
+    end
+
+    private
+
+    def added_in(other)
+      (other.interfaces.keys - @interfaces.keys).sort.map { |n| other.interfaces[n] }
+    end
+
+    def removed_from(other)
+      (@interfaces.keys - other.interfaces.keys).sort.map { |n| @interfaces[n] }
+    end
+
+    def changed_between(other)
+      (@interfaces.keys & other.interfaces.keys).sort.filter_map { |n| change_pair(n, other) }
+    end
+
+    def change_pair(name, other)
+      before = @interfaces[name]
+      after = other.interfaces[name]
+      [before, after] unless before.same_state?(after)
+    end
   end
 end

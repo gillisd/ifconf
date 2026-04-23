@@ -58,7 +58,7 @@ Description: RawTextSplitter.detect_format checks for :linux vs :bsd but nothing
 Status: open
 
 Id: b1145950-24b0-11f1-809e-f68f10855855
-Updated: Fri, 20 Mar 2026 23:01:12 +0000
+Updated: Thu, 23 Apr 2026 00:00:00 +0000
 Title: NetworkInterface equality is name-only — consider snapshot diffing support
 Description: NetworkInterface#== compares only @name, which means two interfaces with the same name but different addresses are considered equal. This is correct for identity (it IS the same interface) but surprising for snapshot comparison.
 + 
@@ -68,7 +68,7 @@ Description: NetworkInterface#== compares only @name, which means two interfaces
 + 3. Structural equality on == (risky — changes hash behavior, breaks Set/Hash usage)
 + 
 + Recommendation: option 1 or 2. Do not change == semantics — name-based identity is correct for entity objects. Add explicit diff support as a separate concern.
-Status: open
+Status: in_progress
 
 Id: E03CE320-2C4C-11F1-AEEA-FE6CB9572C2D
 Updated: Mon, 30 Mar 2026 11:26:51 -0400
