@@ -52,10 +52,10 @@ Description: The to_h method references instance variables directly (@rx_packets
 Status: open
 
 Id: a547d638-24b0-11f1-9ca7-f68f10855855
-Updated: Fri, 20 Mar 2026 23:00:53 +0000
+Updated: Thu, 23 Apr 2026 00:00:00 +0000
 Title: Remove dead detect_format method from RawTextSplitter
 Description: RawTextSplitter.detect_format checks for :linux vs :bsd but nothing calls it. Either remove it or mark it as reserved for future BSD support. Currently dead code.
-Status: open
+Status: in_progress
 
 Id: b1145950-24b0-11f1-809e-f68f10855855
 Updated: Fri, 20 Mar 2026 23:01:12 +0000

@@ -46,10 +46,6 @@ module Ifconf
         end
         accumulator.finalize
       end
-
-      def self.detect_format(raw)
-        raw.include?("flags=") ? :linux : :bsd
-      end
     end
 
     # Accumulates lines into RawBlock instances during ifconfig text splitting.
